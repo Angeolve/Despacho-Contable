@@ -2,6 +2,9 @@
     $navigation = ['inicio' => 'Inicio', 'quienes-somos' => '¿Quiénes somos?', 'servicios' => 'Servicios', 'consejos-fiscales' => 'Consejos fiscales', 'contacto' => 'Contacto'];
     $services = config('landing.services', []);
     $contact = config('landing.contact', []);
+    $visitor = request()->user();
+    $accountUrl = route($visitor ? \App\Support\AuthenticatedHome::routeName($visitor) : 'login');
+    $accountLabel = $visitor ? ($visitor->hasVerifiedEmail() ? 'Mi panel' : 'Verificar correo') : 'Iniciar sesión';
 @endphp
 <!DOCTYPE html>
 <html lang="es">
@@ -24,7 +27,7 @@
                         <a href="#{{ $id }}" data-section-link @if ($loop->first) aria-current="location" @endif>{{ $label }}</a>
                     @endforeach
                 </nav>
-                <a href="{{ route('login') }}" class="landing-login"><x-landing.icon name="user" /> Iniciar sesión</a>
+                <a href="{{ $accountUrl }}" class="landing-login"><x-landing.icon name="user" /> {{ $accountLabel }}</a>
                 <details class="landing-mobile-menu" data-public-menu>
                     <summary aria-label="Abrir menú de navegación" aria-controls="landing-mobile-links" aria-expanded="false">
                         <span></span><span></span><span></span>
@@ -33,7 +36,7 @@
                         @foreach ($navigation as $id => $label)
                             <a href="#{{ $id }}" data-section-link @if ($loop->first) aria-current="location" @endif>{{ $label }}</a>
                         @endforeach
-                        <a href="{{ route('login') }}" class="landing-mobile-login"><x-landing.icon name="user" /> Iniciar sesión</a>
+                        <a href="{{ $accountUrl }}" class="landing-mobile-login"><x-landing.icon name="user" /> {{ $accountLabel }}</a>
                     </nav>
                 </details>
             </div>
@@ -161,7 +164,7 @@
         </main>
 
         <footer class="landing-footer">
-            <div class="landing-container landing-footer-main"><a href="#inicio" class="landing-footer-brand" aria-label="W&A Balance, volver al inicio"><x-brand-logo /></a><nav aria-label="Navegación al pie de página">@foreach ($navigation as $id => $label)<a href="#{{ $id }}">{{ $label }}</a>@endforeach</nav><a href="{{ route('login') }}" class="landing-footer-login">Iniciar sesión <x-landing.icon name="arrow" /></a></div>
+            <div class="landing-container landing-footer-main"><a href="#inicio" class="landing-footer-brand" aria-label="W&A Balance, volver al inicio"><x-brand-logo /></a><nav aria-label="Navegación al pie de página">@foreach ($navigation as $id => $label)<a href="#{{ $id }}">{{ $label }}</a>@endforeach</nav><a href="{{ $accountUrl }}" class="landing-footer-login">{{ $accountLabel }} <x-landing.icon name="arrow" /></a></div>
             <div class="landing-container landing-footer-bottom"><p>&copy; {{ date('Y') }} W&A Balance. Todos los derechos reservados.</p><a href="{{ route('privacy.notice') }}" target="_blank" rel="noopener noreferrer">Aviso de privacidad (PDF)</a></div>
         </footer>
     </body>

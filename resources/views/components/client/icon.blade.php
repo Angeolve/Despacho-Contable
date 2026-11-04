@@ -32,6 +32,12 @@
         @case('menu')
             <path d="M4 6h16M4 12h16M4 18h16" />
             @break
+        @case('chevron')
+            <path d="m6 9 6 6 6-6" />
+            @break
+        @case('logout')
+            <path d="M9 4H4v16h5m5-12 4 4-4 4M8 12h13" />
+            @break
         @case('lock')
             <rect x="5" y="10" width="14" height="11" rx="2" /><path d="M8 10V7a4 4 0 0 1 8 0v3m-4 5v2" />
             @break

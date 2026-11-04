@@ -21,16 +21,18 @@ trait UsesIsolatedDatabase
         $this->assertSame(':memory:', DB::connection()->getDatabaseName());
         $this->assertSame(1, (int) DB::selectOne('PRAGMA foreign_keys')->foreign_keys);
 
-        // A new in-memory connection per test; no destructive migration commands.
-        $this->artisan('migrate', [
-            '--database' => 'wbalance_testing',
-            '--path' => [
-                'database/migrations/0001_01_01_000000_create_users_table.php',
-                'database/migrations/2026_10_15_054134_create_roles_table.php',
-                'database/migrations/2026_10_15_054215_add_role_id_to_users_table.php',
-                'database/migrations/2026_10_15_073546_add_last_name_to_users_table.php',
-                'database/migrations/2026_10_15_075825_add_privacy_acceptance_to_users_table.php',
-            ],
-        ])->assertExitCode(0);
+        // Execute only on the verified in-memory connection, without Artisan migration commands.
+        foreach ([
+            'database/migrations/0001_01_01_000000_create_users_table.php',
+            'database/migrations/2026_10_15_054134_create_roles_table.php',
+            'database/migrations/2026_10_15_054215_add_role_id_to_users_table.php',
+            'database/migrations/2026_10_15_073546_add_last_name_to_users_table.php',
+            'database/migrations/2026_10_15_075825_add_privacy_acceptance_to_users_table.php',
+            'database/migrations/2026_10_30_000001_create_fiscal_captures_table.php',
+            'database/migrations/2026_10_30_000002_create_fiscal_employers_table.php',
+            'database/migrations/2026_10_30_000003_create_fiscal_deductions_table.php',
+        ] as $migration) {
+            (require base_path($migration))->up();
+        }
     }
 }

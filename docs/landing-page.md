@@ -4,7 +4,7 @@ La landing se implementó en la ruta pública `/` del proyecto Laravel existente
 
 ## Secciones
 
-- Encabezado borgoña con el logotipo oficial, navegación por anclas y acceso a `/login`.
+- Encabezado borgoña con el logotipo oficial, navegación por anclas y acceso a `/login` para visitantes o «Mi panel» para cuentas autenticadas, según su rol y verificación. Véase [navegación entre panel y landing](navegacion-panel-landing.md).
 - Menú móvil nativo mediante `details` y `summary`, con estado accesible, cierre mediante Escape, devolución de foco, cierre al elegir un enlace y al cambiar a escritorio.
 - Hero con el texto solicitado, botones hacia servicios/contacto e imagen ilustrativa.
 - Franja verde petróleo con los cuatro beneficios proporcionados.

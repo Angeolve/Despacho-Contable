@@ -5,7 +5,7 @@ import tailwindcss from '@tailwindcss/vite';
 export default defineConfig({
     plugins: [
         laravel({
-            input: ['resources/css/app.css', 'resources/js/app.js', 'resources/css/client.css', 'resources/js/client.js'],
+            input: ['resources/css/app.css', 'resources/js/app.js', 'resources/css/client.css', 'resources/js/client.js', 'resources/css/fiscal-capture.css', 'resources/js/fiscal-capture.js'],
             refresh: true,
         }),
         tailwindcss(),

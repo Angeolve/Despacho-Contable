@@ -62,6 +62,7 @@ class ClientDashboardTest extends TestCase
             ->assertSee('name="_token"', false)
             ->assertSee('href="'.url('/').'#servicios"', false)
             ->assertSee('data-client-menu', false)
+            ->assertSee('data-client-account', false)
             ->assertSee('Saltar al contenido')
             ->assertDontSee('El panel se desarrollará posteriormente.')
             ->assertDontSee($user->password)->assertDontSee($user->remember_token);
@@ -70,6 +71,7 @@ class ClientDashboardTest extends TestCase
         $document->loadHTML($response->getContent(), LIBXML_NOERROR | LIBXML_NOWARNING);
         $xpath = new \DOMXPath($document);
         $this->assertSame(1, $xpath->query('//h1')->length);
+        $this->assertSame(1, $xpath->query('//header//p[contains(@class,"client-section-title")]/*[local-name()="svg"]')->length);
         $activeLinks = $xpath->query('//nav//a[@aria-current="page"]');
         $this->assertSame(2, $activeLinks->length);
         foreach ($activeLinks as $link) {
@@ -106,6 +108,42 @@ class ClientDashboardTest extends TestCase
             ->assertSee('Sin contratación en línea')->assertSee('Próximamente')
             ->assertSee('Mis servicios')->assertSee('Calculadora fiscal')->assertSee('Mis resultados')
             ->assertDontSee('name="income"', false)->assertDontSee('name="ingresos"', false);
+    }
+
+    public function test_header_uses_the_authenticated_clients_full_name_initial_and_account_actions(): void
+    {
+        $user = $this->account();
+        $user->forceFill(['name' => 'élisa María', 'last_name' => 'Pérez Gómez'])->save();
+        $response = $this->actingAs($user)->get('/cliente')->assertOk();
+        $document = new \DOMDocument;
+        $document->loadHTML('<?xml encoding="UTF-8">'.$response->getContent(), LIBXML_NOERROR | LIBXML_NOWARNING);
+        $xpath = new \DOMXPath($document);
+        $summary = '//details[@data-client-account]/summary';
+        $this->assertSame('élisa María Pérez Gómez', $xpath->evaluate('normalize-space('.$summary.'//strong)'));
+        $this->assertSame('É', $xpath->evaluate('normalize-space('.$summary.'/span[@class="client-avatar"])'));
+        $this->assertSame('Cliente', $xpath->evaluate('normalize-space('.$summary.'/span[@class="client-account-copy"]/span)'));
+        $this->assertSame('false', $xpath->evaluate('string('.$summary.'/@aria-expanded)'));
+        $this->assertSame(0, $xpath->query('//details[@data-client-account][@open]')->length);
+        $this->assertSame(1, $xpath->query('//div[@id="client-account-options"]/a[@href="'.route('client.profile').'"]')->length);
+        foreach (['//aside', '//div[@id="client-mobile-links"]', '//div[@id="client-account-options"]'] as $container) {
+            $forms = $xpath->query($container.'//form[@method="post"][@action="'.route('logout').'"]');
+            $this->assertSame(1, $forms->length);
+            $this->assertSame(1, $xpath->query('.//input[@name="_token"]', $forms->item(0))->length);
+        }
+    }
+
+    public function test_calculator_cannot_be_enabled_through_url_parameters_or_unavailable_endpoints(): void
+    {
+        $this->actingAs($this->account());
+        $response = $this->get('/cliente/calculadora?paid=1&active=1&purchase_id=1&expires_at=2099-01-01&ingresos=10000')
+            ->assertOk()->assertSee('Próximamente')->assertSee('Todavía no puedes capturar datos ni realizar cálculos.');
+        $document = new \DOMDocument;
+        $document->loadHTML($response->getContent(), LIBXML_NOERROR | LIBXML_NOWARNING);
+        $this->assertSame(0, (new \DOMXPath($document))->query('//main//form | //main//input | //main//button')->length);
+        foreach (['/cliente/calculadora/calcular', '/cliente/calculadora/resultado'] as $path) {
+            $this->get($path)->assertNotFound();
+            $this->post($path, ['ingresos' => 10000, 'paid' => true])->assertNotFound();
+        }
     }
 
     public function test_profile_only_shows_the_authenticated_accounts_basic_information(): void

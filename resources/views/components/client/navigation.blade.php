@@ -14,7 +14,7 @@
 <nav aria-label="{{ $label }}" class="client-nav">
     @foreach ($items as $item)
         <a href="{{ isset($item['route']) ? route($item['route']) : $item['url'] }}"
-            @if (isset($item['route']) && request()->routeIs($item['route'])) aria-current="page" @endif
+            @if (isset($item['route']) && (request()->routeIs($item['route']) || ($item['route'] === 'client.calculator' && request()->routeIs('fiscal-captures.*')))) aria-current="page" @endif
         >
             <x-client.icon :name="$item['icon']" />
             <span>{{ $item['label'] }}</span>

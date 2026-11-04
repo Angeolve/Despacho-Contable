@@ -1,6 +1,16 @@
 @props(['title' => 'Inicio'])
 
-@php($client = request()->user())
+@php
+    $client = request()->user();
+    $clientName = trim($client->name.' '.$client->last_name);
+    $sectionIcon = match (request()->route()->getName()) {
+        'client.services' => 'services',
+        'client.calculator', 'fiscal-captures.index', 'fiscal-captures.create', 'fiscal-captures.edit' => 'calculator',
+        'client.results' => 'results',
+        'client.profile' => 'profile',
+        default => 'home',
+    };
+@endphp
 <!DOCTYPE html>
 <html lang="es">
     <head>
@@ -19,11 +29,9 @@
                 <div class="client-sidebar-rule"></div>
                 <p class="client-nav-label">Mi espacio</p>
                 <x-client.navigation />
-                <div class="client-sidebar-note">
-                    <x-client.icon name="shield" />
-                    <p>Claridad en cada paso.<span>Estamos para acompañarte.</span></p>
+                <div class="client-sidebar-footer">
+                    <x-client.logout />
                 </div>
-                <a href="{{ url('/') }}" class="client-public-link">Visitar sitio público <x-client.icon name="external" /></a>
             </aside>
 
             <div class="client-workspace">
@@ -34,18 +42,25 @@
                             <summary aria-label="Abrir menú del cliente" aria-controls="client-mobile-links" aria-expanded="false">
                                 <x-client.icon name="menu" /><span>Menú</span>
                             </summary>
-                            <div id="client-mobile-links" class="client-mobile-links"><x-client.navigation label="Navegación móvil del cliente" /></div>
+                            <div id="client-mobile-links" class="client-mobile-links">
+                                <x-client.navigation label="Navegación móvil del cliente" />
+                                <div class="client-mobile-logout"><x-client.logout /></div>
+                            </div>
                         </details>
                     </div>
                     <div class="client-header-row">
-                        <p class="client-breadcrumb">Mi espacio <span aria-hidden="true">/</span> <strong>{{ $title }}</strong></p>
-                        <div class="client-header-actions">
-                            <a href="{{ route('client.profile') }}" class="client-account">
+                        <p class="client-section-title"><x-client.icon :name="$sectionIcon" /><strong>{{ $title }}</strong></p>
+                        <details class="client-account-menu" data-client-account>
+                            <summary class="client-account" aria-controls="client-account-options" aria-expanded="false">
                                 <span class="client-avatar" aria-hidden="true">{{ mb_strtoupper(mb_substr($client->name, 0, 1)) }}</span>
-                                <span><strong>{{ $client->name }}</strong><span>Mi perfil</span></span>
-                            </a>
-                            <div class="client-header-logout"><x-auth.logout /></div>
-                        </div>
+                                <span class="client-account-copy"><strong>{{ $clientName }}</strong><span>Cliente</span></span>
+                                <x-client.icon name="chevron" class="client-account-chevron" />
+                            </summary>
+                            <div id="client-account-options" class="client-account-options">
+                                <a href="{{ route('client.profile') }}"><x-client.icon name="profile" />Mi perfil</a>
+                                <x-client.logout />
+                            </div>
+                        </details>
                     </div>
                 </header>
 

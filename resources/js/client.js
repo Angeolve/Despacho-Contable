@@ -1,18 +1,36 @@
-const menu = document.querySelector('[data-client-menu]');
+const mobileMenu = document.querySelector('[data-client-menu]');
+const accountMenu = document.querySelector('[data-client-account]');
+const menus = [mobileMenu, accountMenu].filter(Boolean);
 
-if (menu) {
+for (const menu of menus) {
     const summary = menu.querySelector('summary');
-    const closeMenu = () => { menu.open = false; };
+    const syncState = () => {
+        summary.setAttribute('aria-expanded', String(menu.open));
+        if (menu === mobileMenu) {
+            summary.setAttribute('aria-label', menu.open ? 'Cerrar menú del cliente' : 'Abrir menú del cliente');
+        }
+    };
+    const closeMenu = () => {
+        menu.open = false;
+        syncState();
+    };
 
     menu.addEventListener('toggle', () => {
-        summary.setAttribute('aria-expanded', String(menu.open));
-        summary.setAttribute('aria-label', menu.open ? 'Cerrar menú del cliente' : 'Abrir menú del cliente');
+        syncState();
+        if (menu.open) {
+            for (const other of menus) {
+                if (other !== menu) other.open = false;
+            }
+        }
     });
     menu.addEventListener('click', (event) => {
         if (event.target.closest('a')) closeMenu();
     });
     document.addEventListener('click', (event) => {
         if (menu.open && !menu.contains(event.target)) closeMenu();
+    });
+    menu.addEventListener('focusout', (event) => {
+        if (menu.open && !menu.contains(event.relatedTarget)) closeMenu();
     });
     document.addEventListener('keydown', (event) => {
         if (event.key === 'Escape' && menu.open) {
@@ -21,7 +39,10 @@ if (menu) {
             summary.focus();
         }
     });
-    window.matchMedia('(min-width: 1100px)').addEventListener('change', (event) => {
-        if (event.matches) closeMenu();
-    });
+    if (menu === mobileMenu) {
+        window.matchMedia('(min-width: 1100px)').addEventListener('change', (event) => {
+            if (event.matches) closeMenu();
+        });
+    }
+    syncState();
 }
