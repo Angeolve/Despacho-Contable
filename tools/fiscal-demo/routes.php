@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\Auth\AuthenticatedSessionController;
 use App\Http\Controllers\Client\FiscalCaptureController;
+use App\Http\Controllers\Client\SimplifiedFiscalCaptureController;
 use App\Models\Role;
 use App\Models\User;
 use Illuminate\Http\Request;
@@ -42,6 +43,9 @@ Route::middleware('cache.headers:no_store;private')->group(function (): void {
             Route::get('/', [FiscalCaptureController::class, 'index'])->name('index');
             Route::get('/nueva', [FiscalCaptureController::class, 'create'])->name('create');
             Route::post('/', [FiscalCaptureController::class, 'store'])->name('store');
+            Route::get('/{capture}/editar', [SimplifiedFiscalCaptureController::class, 'edit'])->whereNumber('capture')->name('simple.edit');
+            Route::get('/{capture}/revision', [SimplifiedFiscalCaptureController::class, 'review'])->whereNumber('capture')->name('simple.review');
+            Route::post('/{capture}', [SimplifiedFiscalCaptureController::class, 'update'])->whereNumber('capture')->name('simple.update');
             Route::get('/{capture}/paso/{step}', [FiscalCaptureController::class, 'edit'])->whereNumber(['capture', 'step'])->name('edit');
             Route::post('/{capture}/paso/{step}', [FiscalCaptureController::class, 'update'])->whereNumber(['capture', 'step'])->name('update');
         });

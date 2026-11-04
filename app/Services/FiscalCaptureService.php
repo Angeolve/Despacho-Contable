@@ -41,6 +41,7 @@ class FiscalCaptureService
             $capture = $id === null ? null : $user->fiscalCaptures()->lockForUpdate()->findOrFail($id);
             if ($capture) {
                 Gate::forUser($user)->authorize('update', $capture);
+                abort_unless(($capture->form_version ?? 1) === 1, 404);
                 $capture->load(['employers' => fn ($query) => $query->orderBy('position'), 'deductions' => fn ($query) => $query->orderBy('id')]);
                 if (! is_string($data['revision'] ?? null) || ! hash_equals($this->revision($capture), $data['revision'])) {
                     throw ValidationException::withMessages(['revision' => 'La captura cambió en otra pestaña. Revisa los datos actuales antes de volver a guardar.'])->status(409);

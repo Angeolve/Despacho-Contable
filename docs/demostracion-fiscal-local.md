@@ -1,174 +1,117 @@
-# Demostración local interactiva de captura fiscal — Sprint 2
+# Demostración local — formulario simplificado del Sprint 2
 
-La demostración ejecuta el formulario existente con solicitudes reales de Laravel y SQLite temporal en archivo. Es independiente de `wbalance.test`, de su sesión y de `wbalance_db`. No realiza cálculos de ISR ni simula contratación, pago o vigencia comercial.
+La versión actual utiliza una sola pantalla de Ingresos del ejercicio y Deducciones personales, seguida de una revisión breve. Las nuevas capturas tienen cuatro importes por patrón y ocho categorías de deducciones. No hay preguntas laborales ni datos condicionales adicionales.
 
-## Iniciar desde VS Code
+Consulta la [definición de campos y compatibilidad histórica](formulario-fiscal-simplificado.md). Este documento sustituye las instrucciones anteriores de seis pasos para capturas nuevas; las capturas históricas conservan su formato original.
 
-Abre una terminal PowerShell en el proyecto y ejecuta:
+## Abrir o actualizar la demostración
 
-```powershell
-Set-Location D:\laragon\www\wbalance
-powershell -NoProfile -ExecutionPolicy Bypass -File .\tools\Start-FiscalDemo.ps1
-```
+Desde PowerShell, en el proyecto:
 
-`ExecutionPolicy Bypass` se limita a ese proceso; no cambia la política de Windows. El lanzador busca PHP >= 8.2 con `pdo_sqlite` dentro de Laragon y después en PATH. No necesita Node ni Chrome automatizado para utilizar la demostración.
+    Set-Location D:\laragon\www\wbalance
+    npm.cmd run build
+    powershell -NoProfile -ExecutionPolicy Bypass -File .\tools\Start-FiscalDemo.ps1 -Stop
+    powershell -NoProfile -ExecutionPolicy Bypass -File .\tools\Start-FiscalDemo.ps1
 
-En una terminal de Laragon con CMD:
+Abrir **http://127.0.0.1:8077** y pulsar **Entrar con cliente ficticio**. Mantener abierta la terminal del servidor. Si ya estaba iniciado, detener y volver a iniciar permite actualizar exclusivamente su SQLite; no usar -Clean para actualizar.
 
-```bat
-cd /d D:\laragon\www\wbalance
-powershell -NoProfile -ExecutionPolicy Bypass -File .\tools\Start-FiscalDemo.ps1
-```
+El lanzador busca PHP >= 8.2 con pdo_sqlite. Puede indicarse explícitamente:
 
-Abre en Chrome **http://127.0.0.1:8077**. Mantén la terminal del servidor abierta.
+    powershell -NoProfile -ExecutionPolicy Bypass -File .\tools\Start-FiscalDemo.ps1 -Php D:\laragon\bin\php\php-8.3.33-Win32-vs16-x64\php.exe
 
-Si el puerto está ocupado, agrega `-Port 8078` al comando y abre `http://127.0.0.1:8078`. Usa exactamente `127.0.0.1`, no `localhost` ni `wbalance.test`: el servidor comprueba la dirección y el encabezado Host.
+Si el puerto está ocupado por otro proceso, agregar -Port 8078 y abrir http://127.0.0.1:8078. Usar 127.0.0.1; el router exige ese Host y origen local.
 
-Para indicar PHP explícitamente:
+No se requieren credenciales reales. La cuenta Cliente Demostración solo existe en el SQLite aislado y no concede acceso a la calculadora normal.
 
-```powershell
-powershell -NoProfile -ExecutionPolicy Bypass -File .\tools\Start-FiscalDemo.ps1 -Php D:\laragon\bin\php\php-8.3.33-Win32-vs16-x64\php.exe
-```
+## Recorrido
 
-Si faltan los archivos compilados de Vite, el lanzador se detiene y pide ejecutar `npm.cmd run build`. No inicia Vite ni utiliza el archivo `public/hot` del sitio normal.
+1. Elegir Nueva captura. El ejercicio aparece automáticamente y todos los importes están vacíos.
+2. Capturar Ingresos anuales, ISR retenido, Aguinaldo y Prima vacacional. Ingresos anuales es BRUTO e incluye las dos prestaciones.
+3. Agregar otro patrón cuando corresponda. Cada tarjeta repite los mismos cuatro importes; se pueden retirar tarjetas conservando al menos una y hasta diez.
+4. Capturar los ocho importes anuales de deducciones. Escribir cero solo si se confirma que no hubo importe; dejar pendiente lo desconocido.
+5. Guardar borrador para conservar información incompleta. Ver mis borradores permite recuperar y editar.
+6. Revisar captura guarda la información y muestra su resumen. Corregir captura permite regresar.
+7. Finalizar captura exige todos los importes. Datos pendientes mantienen draft; información completa pasa a ready.
+8. Guardar correcciones de una captura ready la devuelve a draft para revisarla nuevamente.
 
-## Entrar y recorrer el formulario
+No hay cálculos de ISR, subsidio, exenciones, topes, resultados, pagos ni contratación. ready solo identifica la completitud del formato autorizado, no una validación fiscal profesional.
 
-1. Pulsa **Entrar con cliente ficticio**. No compartas ni introduzcas credenciales reales.
-2. La cuenta **Cliente Demostración**, de rol Cliente y correo `cliente@demo.invalid`, solo existe en el SQLite de demostración. Su contraseña se genera aleatoriamente y no se muestra ni se utiliza para entrar. El botón establece una sesión Laravel independiente y regenera su identificador.
-3. Pulsa **Nueva captura**. Las respuestas están vacías; únicamente el ejercicio fiscal proviene de la configuración del servidor, actualmente 2025.
-4. Recorre los seis pasos con **Guardar y continuar** y **Anterior**. Los enlaces del avance permiten regresar a corregir una captura guardada.
-5. **Guardar borrador** admite información incompleta. **Ver mis borradores** abre la lista para recuperar una captura. También puedes volver al listado desde Inicio o Calculadora fiscal dentro de esta demostración.
-6. **Finalizar captura**, en el paso 6, valida la información completa. Si falta un dato indispensable o su importe es desconocido, muestra errores y conserva `draft`. Una captura completa pasa a `ready`, sin calcular impuestos.
-7. Una captura lista permanece editable. Guardar correcciones vuelve a comprobar su información y permite finalizarla de nuevo.
+## Datos anteriores y respaldo
 
-Los importes conocidos admiten `0`; los desconocidos se guardan como `NULL`. El subsidio distingue además «No aplica». El servidor valida importes, límites, categorías y pertenencia de registros aunque se envíe una solicitud sin JavaScript. Para añadir filas dinámicas de deducciones desde la interfaz, utiliza JavaScript habilitado.
+La demostración mantiene su SQLite fuera del proyecto, en la ruta que imprime el lanzador. En esta computadora: D:\tmp\wbalance-fiscal-demo-4c905c1da484\demo.sqlite.
 
-Puedes cerrar sesión desde el menú del cliente y volver a entrar mediante el botón ficticio. Los borradores permanecen disponibles. También sobreviven a detener y volver a iniciar el servidor, hasta limpiar expresamente la demostración.
+Si el esquema es anterior, el arranque:
 
-## Detener y limpiar
+- Verifica que la única conexión efectiva sea el SQLite de demostración.
+- Crea un respaldo consistente before-simplified-*.sqlite en el mismo directorio.
+- Aplica la nueva migración en SQLite, sin cambiar los importes históricos.
+- Identifica las capturas anteriores con form_version = 1. Su flujo original sigue disponible para consulta y corrección.
+- No convierte ingresos gravados/exentos históricos a ingresos brutos ni rellena prestaciones con cero.
+- No repite la migración al reiniciar.
 
-Desde otra terminal abierta en el proyecto:
+Las nuevas capturas usan form_version = 2. No se actualiza wbalance_db ni se modifica ninguna cuenta real.
 
-```powershell
-powershell -NoProfile -ExecutionPolicy Bypass -File .\tools\Start-FiscalDemo.ps1 -Stop
-```
+## Aislamiento y restricciones
 
-Esto detiene únicamente el servidor de la demostración y conserva sus datos. También puedes interrumpir la terminal del servidor con Ctrl+C; el lanzador incorpora cierre del proceso hijo. El comando `-Stop` proporciona una alternativa explícita.
+El proceso no lee .env. Solo registra una conexión SQLite y usa sesiones, cachés, vistas y clave propios. El router acepta únicamente PHP CLI-server en loopback, Host exacto y un identificador privado del lanzador.
 
-Para eliminar después los datos ficticios, la cuenta aislada, las sesiones, la clave local, las vistas compiladas y los registros temporales:
+Se mantienen autenticación, verificación, rol cliente, CSRF, políticas de propiedad y respuestas sin caché. Los datos fiscales no se guardan en URLs, localStorage o _old_input ni se incluyen en mensajes SQL de error.
 
-```powershell
-powershell -NoProfile -ExecutionPolicy Bypass -File .\tools\Start-FiscalDemo.ps1 -Clean
-```
+Las rutas fiscales existen exclusivamente en este arranque y en las pruebas. La aplicación normal mantiene FiscalCaptureAccess cerrado, no expone rutas de demostración y /cliente/calculadora sigue siendo informativa. No hay parámetros de desbloqueo.
 
-La limpieza rechaza un servidor activo, valida el destino temporal y rechaza enlaces que salgan de él. No utiliza MySQL ni borra archivos del proyecto. Al iniciar nuevamente se obtiene una base vacía con el cliente ficticio y sin capturas fiscales precargadas.
+## Detener conservando borradores
 
-El lanzador imprime el destino efectivo de `demo.sqlite`. En esta computadora, la ejecución manual utiliza `D:\tmp\wbalance-fiscal-demo-4c905c1da484\demo.sqlite`, fuera del proyecto y de Git. Las pruebas automáticas usan otro directorio exclusivo, que eliminan al terminar. No utilices datos reales en este entorno de desarrollo.
+    powershell -NoProfile -ExecutionPolicy Bypass -File .\tools\Start-FiscalDemo.ps1 -Stop
 
-## Aislamiento
+También se puede interrumpir la terminal del servidor con Ctrl+C. Detener no elimina capturas, sesiones ni respaldos.
 
-- Ningún archivo nuevo se carga desde `bootstrap/app.php`, los proveedores normales o `routes/web.php`. Los endpoints de demostración existen solo en el servidor iniciado explícitamente con el lanzador.
-- El router exige PHP CLI-server, una solicitud desde `127.0.0.1`, el Host exacto y el identificador privado que recibe del proceso lanzador, nunca de la URL.
-- El proceso usa su propio arranque Laravel y no lee `.env`. Sus caches, sesiones, vistas, clave y logs están en el directorio temporal. La única conexión registrada es SQLite; no existe una conexión MySQL disponible en ese contenedor.
-- Conserva `auth`, `auth.session`, `verified`, `role:cliente`, CSRF y las políticas de propiedad existentes. El ingreso ficticio solo autentica la cuenta aislada definida por el servidor; no acepta identificadores ni permisos enviados por el navegador.
-- El sustituto de acceso utilizado por las pruebas se registra únicamente en ese contenedor aislado. `FiscalCaptureAccess` en la aplicación normal sigue devolviendo `false`. No se crea un sistema comercial de permisos ni un desbloqueo por parámetro.
-- `http://wbalance.test/cliente/calculadora` mantiene su pantalla informativa. Las rutas `/capturas` y `/capturas/nueva` no existen en la aplicación normal.
+La opción -Clean elimina la demostración ficticia y sus archivos temporales. No se necesita para actualizar el formulario y no debe utilizarse si se quieren conservar borradores.
 
-## Verificación y evidencias
-
-El mecanismo anterior de Chrome servía HTML prerenderizado y capturaba los POST sin guardarlos. Se reutilizaron sus herramientas de Chrome/CDP y las vistas existentes, sustituyendo el servidor estático por un servidor PHP con SQLite persistente entre peticiones.
-
-Comprobaciones realizadas:
+## Verificaciones de esta entrega
 
 | Verificación | Resultado |
 | --- | --- |
-| Flujo HTTP real, sin ejecutar JavaScript | Borradores, recuperación, validaciones, dos patrones, deducciones y finalización aprobados |
-| Sesión, CSRF, Host y archivos privados | Acceso anónimo redirigido, POST sin token rechazado con 419, Host ajeno y archivos privados rechazados |
-| Cero, desconocido y no aplicable | Confirmados en los registros SQLite; desconocidos conservados como NULL |
-| Captura nueva | Sin respuestas Sí/No preseleccionadas en información general, situación laboral, retenciones o deducciones |
-| Captura incompleta y cambios posteriores | No pasa a ready incompleta; permite corregir, guardar y finalizar de nuevo |
-| Chrome | Guardado y recuperación reales; seis pasos a 320, 375, 390, 430, 768 y 1440 px, barra fija, menús con teclado y sin desbordamiento |
-| Evidencias | Doce capturas de pasos actualizadas y dos evidencias de navegación móvil |
-| PHP completo | 433 casos: 430 aprobados y las tres fallas conocidas de LandingPageTest pendientes del Sprint 4; 5235 aserciones |
-| Formulario y bloqueo | 34 pruebas aprobadas, 567 aserciones, incluida la presentación de pasos completos sin modificar datos |
-| Cierre normal ampliado | Prueba de aplicación normal aprobada, incluidas las dos nuevas URLs de demostración inexistentes |
-| JavaScript | 44 pruebas aprobadas |
-| Pint y diff | Aprobados |
-| Operación del lanzador | Inicio PowerShell, parada explícita y limpieza verificados |
+| Suite PHP completa | 457 pruebas: 454 aprobadas y las tres fallas conocidas de landing; 5621 aserciones, 0 errores y 0 omitidas. Salida 1. |
+| Formulario simplificado | 24 pruebas aprobadas; 387 aserciones. |
+| Compatibilidad del formulario anterior | 33 pruebas aprobadas; 497 aserciones. |
+| Almacenamiento fiscal | 45 pruebas aprobadas; 335 aserciones. |
+| JavaScript completo | 49 pruebas aprobadas. |
+| Vite | Compilación aprobada; 68 módulos transformados. |
+| Pint y git diff --check | Aprobados. |
+| HTTP real sin JavaScript | 7 grupos aprobados: acceso, CSRF, borradores, validación, varios patrones, ocho categorías, revisión, correcciones y recuperación. |
+| HTTP y Chrome | 11 grupos aprobados: formulario y revisión a 320, 375, 390, 430, 768 y 1440 px; doce combinaciones sin desbordamiento horizontal. |
+| Interacción de navegador | Agregar/retirar patrones, límite de diez, identificadores únicos, cero preservado, foco de errores, barra fija, Enter/Escape y retorno del foco aprobados. |
+| Integridad durante la navegación | SQLite sin cambios al consultar vistas; almacenamiento del navegador vacío; sin errores JavaScript ni recursos inesperadamente fallidos. |
+| Actualización SQLite anterior | Respaldo, conservación exacta de cuentas y capturas ficticias anteriores, idempotencia y claves foráneas comprobados mediante check-upgrade.php. |
 
-Las pruebas PHP existentes cubren también acceso entre clientes, rechazo de administradores y visitantes, validaciones monetarias y rollback. No se eliminaron ni alteraron las tres pruebas pendientes de landing. No se ejecutaron migraciones en MySQL.
+Las tres fallas de LandingPageTest siguen identificadas: aviso general de precios provisionales, leyendas de imágenes ilustrativas y mensaje del catálogo vacío. No se modificaron landing ni sus pruebas.
 
-Para repetir las comprobaciones desde la raíz del proyecto:
+Para repetir desde una terminal con PHP 8.3 de Laragon:
 
-```powershell
-php artisan test --compact
-node --test tests/JavaScript/*.test.js
-node tools/fiscal-demo/check.mjs
-node tools/fiscal-demo/check.mjs --chrome
-php vendor/bin/pint tools/fiscal-demo tests/Feature/FiscalCaptureClosedTest.php --test
-```
+    php vendor/bin/phpunit --do-not-cache-result
+    node --test tests/JavaScript/*.test.js
+    php vendor/bin/pint --test
+    npm.cmd run build
+    git diff --check
+    php tools/fiscal-demo/check-upgrade.php
+    node tools/fiscal-demo/check.mjs
+    node tools/fiscal-demo/check.mjs --chrome
 
-El comprobador utiliza el PHP de Laragon señalado arriba. Si cambia su ubicación, define `FISCAL_DEMO_PHP` únicamente para esa terminal; para Chrome puede utilizarse `FISCAL_DEMO_CHROME`. No son opciones de desbloqueo en la aplicación. La prueba con Chrome utiliza un perfil descartable y no toca tu perfil personal. Las pruebas HTTP y de navegador son trece grupos de comprobación; el grupo responsivo incluye 36 combinaciones de paso y ancho, además del perfil del cliente. Comprueba barra fija al desplazarse, foco visible, apertura con Enter, cierre con Escape y selección de enlaces, límites del menú, jerarquía de capas y contraste de texto de al menos 4.5:1 en confirmaciones, avisos, errores e indicadores. Las lecturas y la navegación se comparan con una instantánea de SQLite para confirmar que no cambian los registros guardados.
+El comprobador HTTP usa FISCAL_DEMO_PHP si se necesita otra ruta. Chrome usa FISCAL_DEMO_CHROME si se necesita otro ejecutable. El navegador y los datos QA son descartables y distintos de la demostración manual. En el ejecutor restringido de esta entrega se añadieron parámetros de proceso de Chrome mediante un módulo temporal externo; no se desactiva el sandbox del navegador personal ni se cambia la aplicación.
 
-Las imágenes se guardan en `storage/app/private/previews/fiscal-demo`, fuera del directorio público y excluidas de Git. La limpieza de SQLite no elimina estas evidencias.
+## Evidencias nuevas
 
-| Paso | Escritorio | Móvil |
+Las capturas utilizan importes ficticios introducidos por las pruebas; no representan valores iniciales.
+
+| Vista | Escritorio | Móvil |
 | --- | --- | --- |
-| 1. Información general | [1440 px](../storage/app/private/previews/fiscal-demo/step-1-1440.png) | [390 px](../storage/app/private/previews/fiscal-demo/step-1-390.png) |
-| 2. Situación laboral | [1440 px](../storage/app/private/previews/fiscal-demo/step-2-1440.png) | [390 px](../storage/app/private/previews/fiscal-demo/step-2-390.png) |
-| 3. Ingresos | [1440 px](../storage/app/private/previews/fiscal-demo/step-3-1440.png) | [390 px](../storage/app/private/previews/fiscal-demo/step-3-390.png) |
-| 4. Retenciones | [1440 px](../storage/app/private/previews/fiscal-demo/step-4-1440.png) | [390 px](../storage/app/private/previews/fiscal-demo/step-4-390.png) |
-| 5. Deducciones personales | [1440 px](../storage/app/private/previews/fiscal-demo/step-5-1440.png) | [390 px](../storage/app/private/previews/fiscal-demo/step-5-390.png) |
-| 6. Revisión | [1440 px](../storage/app/private/previews/fiscal-demo/step-6-1440.png) | [390 px](../storage/app/private/previews/fiscal-demo/step-6-390.png) |
+| Ingresos y deducciones | [1440 px](../storage/app/private/previews/fiscal-simple/form-1440.png) | [390 px](../storage/app/private/previews/fiscal-simple/form-390.png) |
+| Revisión breve | [1440 px](../storage/app/private/previews/fiscal-simple/review-1440.png) | [390 px](../storage/app/private/previews/fiscal-simple/review-390.png) |
 
-Las evidencias muestran una captura ficticia guardada: las respuestas visibles fueron introducidas por las pruebas, no son valores iniciales del formulario. Para capturas propias, inicia la demostración, introduce datos ficticios y utiliza la captura de pantalla de Chrome o Windows.
+[Registro de comprobaciones](../storage/app/private/previews/fiscal-simple/checks.json).
 
-## Ajustes visuales finales del Sprint 2
+Las evidencias anteriores de seis pasos permanecen en sus directorios; no se borraron. La revisión humana en Edge y dispositivos físicos puede complementar estas comprobaciones de Chrome.
 
-La barra móvil del logotipo y botón de menú permanece fija desde 320 px hasta el punto de cambio de navegación de 1100 px. Conserva una altura de 78 px más el área segura superior del dispositivo. El encabezado reserva ese espacio y la página dispone de margen de desplazamiento para que campos, errores y enlaces enfocados no queden detrás de la barra. La fila de sección y cuenta sigue desplazándose con la página. En escritorio se mantiene la barra lateral.
+## MySQL pendiente
 
-La barra móvil usa z-index 40; su menú se despliega debajo, con altura limitada al espacio visible y desplazamiento propio. El enlace para saltar al contenido conserva z-index 100. El menú permanece cerrado por defecto y conserva los manejadores de teclado y cierre existentes, sin cambios a su JavaScript.
-
-El verde institucional `#002E2D` se utiliza en la parte llena del progreso, los indicadores con marca de verificación de secciones guardadas completas, los iconos de las tarjetas fiscales y de orientación, y los mensajes de guardado o captura lista. Los fondos y bordes suaves se derivan del mismo verde mezclado con marfil mediante variables compartidas. También se aplica discretamente a la ayuda y nota de perfil del panel. Los avisos conservan su tono dorado; los errores, rojo vino. Los botones principales y el indicador del paso actual conservan sus colores anteriores.
-
-Los pasos completos se presentan reutilizando las validaciones existentes en modo de lectura: visitar un paso o dejar un importe desconocido no lo convierte en completado. No se modifican campos, reglas fiscales, estados, guardado ni autorización. La prueba PHP nueva comprueba que este indicador no cambia los datos de la captura.
-
-Evidencias específicas:
-
-- [Barra visible después de desplazarse, 375 px](../storage/app/private/previews/fiscal-demo/mobile-375-scrolled.png).
-- [Menú abierto sobre el formulario desplazado, 430 px](../storage/app/private/previews/fiscal-demo/mobile-430-menu.png).
-
-Para revisar estos cambios, si el servidor ya está iniciado en `http://127.0.0.1:8077`, recarga con **Ctrl+F5**. Si está detenido, utiliza el mismo comando de inicio de este documento. No ejecutes `-Clean` si quieres conservar tus borradores. Cambia el ancho de Chrome a 320, 375, 390 o 430 px, desplázate al final del formulario y prueba el menú con clic, Enter y Escape.
-
-Archivos modificados en este ajuste visual:
-
-- `resources/css/client.css`.
-- `resources/css/fiscal-capture.css`.
-- `resources/views/client/fiscal/form.blade.php`.
-- `app/Support/FiscalCaptureForm.php`: presentación de indicadores sin escritura.
-- `tests/Feature/FiscalCaptureFormTest.php`.
-- `tools/fiscal-demo/check.mjs`.
-- Este documento.
-
-No se modifican el JavaScript de navegación, modelos, migraciones, MySQL, `.env`, autenticación, roles, landing, administrador o rutas. La calculadora habitual continúa bloqueada. No se inició el Sprint 3 ni la auditoría final del Sprint 2.
-
-## Archivos de esta entrega
-
-Creado:
-
-- `tools/Start-FiscalDemo.ps1`.
-- `tools/fiscal-demo/Runtime.php`.
-- `tools/fiscal-demo/console.php`.
-- `tools/fiscal-demo/router.php`.
-- `tools/fiscal-demo/routes.php`.
-- `tools/fiscal-demo/Notice.php`.
-- `tools/fiscal-demo/views/login.blade.php`.
-- `tools/fiscal-demo/check.mjs`.
-- Este documento.
-
-Modificado:
-
-- `tests/Feature/FiscalCaptureClosedTest.php`: agrega comprobaciones de que `/capturas` y `/capturas/nueva` permanecen inaccesibles en el sitio normal.
-
-La demostración reutiliza las vistas y la lógica fiscal de la aplicación, sin duplicarlas. Los ajustes visuales compartidos se detallan arriba; los controladores, servicios de guardado, validadores, modelos y migraciones fiscales permanecen sin cambios. Tampoco se modifican la landing, el administrador, autenticación, roles, `.env` ni la base real. La demostración queda preparada para revisión del Sprint 2; no se inició el Sprint 3.
+La migración 2026_11_03_000001_add_simplified_fiscal_capture_fields.php está preparada y probada en SQLite. **No se ejecutó en wbalance_db.** Su aplicación a MySQL requiere autorización posterior expresa. El comando y los cambios están documentados en [Formulario simplificado](formulario-fiscal-simplificado.md).

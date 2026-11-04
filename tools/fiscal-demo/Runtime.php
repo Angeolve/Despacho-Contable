@@ -175,5 +175,16 @@ final class Runtime
                 $user->save();
             });
         }
+        // Additive upgrade of this verified SQLite only. Preserve existing demo captures.
+        if (! DB::getSchemaBuilder()->hasColumn('fiscal_captures', 'form_version')) {
+            self::assertDatabase();
+            $backup = self::directory().'/before-simplified-'.gmdate('Ymd-His').'-'.bin2hex(random_bytes(4)).'.sqlite';
+            $pdo = DB::connection()->getPdo();
+            $pdo->exec('VACUUM INTO '.$pdo->quote($backup));
+            DB::transaction(function (): void {
+                self::assertDatabase();
+                (require self::root().'/database/migrations/2026_11_03_000001_add_simplified_fiscal_capture_fields.php')->up();
+            });
+        }
     }
 }

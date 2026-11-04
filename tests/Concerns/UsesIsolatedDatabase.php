@@ -31,6 +31,7 @@ trait UsesIsolatedDatabase
             'database/migrations/2026_10_30_000001_create_fiscal_captures_table.php',
             'database/migrations/2026_10_30_000002_create_fiscal_employers_table.php',
             'database/migrations/2026_10_30_000003_create_fiscal_deductions_table.php',
+            'database/migrations/2026_11_03_000001_add_simplified_fiscal_capture_fields.php',
         ] as $migration) {
             (require base_path($migration))->up();
         }

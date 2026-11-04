@@ -17,6 +17,9 @@ class FiscalEmployer extends Model
         'isr_withheld',
         'subsidy_state',
         'employment_subsidy',
+        'annual_gross_income',
+        'annual_bonus',
+        'vacation_premium',
     ];
 
     protected static function booted(): void
@@ -36,6 +39,9 @@ class FiscalEmployer extends Model
             'exempt_income' => 'decimal:2',
             'isr_withheld' => 'decimal:2',
             'employment_subsidy' => 'decimal:2',
+            'annual_gross_income' => 'decimal:2',
+            'annual_bonus' => 'decimal:2',
+            'vacation_premium' => 'decimal:2',
         ];
     }
 

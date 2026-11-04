@@ -135,8 +135,8 @@ class FiscalCaptureFormTest extends TestCase
     {
         $this->allowIsolatedAccess();
         $user = $this->user();
-        $this->actingAs($user)->post(route('fiscal-captures.store'), ['intent' => 'draft'])->assertRedirect();
-        $capture = $user->fiscalCaptures()->sole();
+        $capture = $user->fiscalCaptures()->create([]);
+        $this->saveStep($user, $capture, 1, [], 'draft')->assertRedirect();
         $this->assertSame('draft', $capture->status);
         $this->assertNull($capture->institution_type);
         $this->assertNull($capture->employer_count);
@@ -252,9 +252,9 @@ class FiscalCaptureFormTest extends TestCase
         $this->allowIsolatedAccess();
         $user = $this->user();
         $data = ['institution_type' => 'public', 'employer_count' => '1', 'scope_confirmed' => '0'];
-        $this->actingAs($user)->post(route('fiscal-captures.store'), [...$data, 'intent' => 'continue'])->assertStatus(422)->assertSee('atención profesional');
-        $this->assertDatabaseCount('fiscal_captures', 0);
-        $this->post(route('fiscal-captures.store'), [...$data, 'intent' => 'draft'])->assertRedirect();
+        $capture = $user->fiscalCaptures()->create([]);
+        $this->saveStep($user, $capture, 1, $data)->assertStatus(422)->assertSee('atención profesional');
+        $this->saveStep($user, $capture, 1, $data, 'draft')->assertRedirect();
         $this->assertFalse($user->fiscalCaptures()->sole()->scope_confirmed);
     }
 

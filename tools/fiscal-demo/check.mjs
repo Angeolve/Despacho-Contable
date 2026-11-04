@@ -32,7 +32,7 @@ const results = [];
 const jar = new Map();
 let chrome;
 let socket;
-const artifacts = path.join(root, 'storage/app/private/previews/fiscal-demo');
+const artifacts = path.join(root, 'storage/app/private/previews/fiscal-simple');
 async function request(route, form, cookies = jar, headers = {}) {
     const response = await fetch(new URL(route, origin), {
         method: form ? 'POST' : 'GET', redirect: 'manual', signal: AbortSignal.timeout(5000), headers: {
@@ -47,11 +47,11 @@ async function request(route, form, cookies = jar, headers = {}) {
     return { status: response.status, html: await response.text(), location: response.headers.get('location'), headers: response.headers };
 }
 const hidden = (html, name) => html.match(new RegExp(`name="${name}" value="([^"]+)"`))?.[1];
-async function save(route, data, intent = 'continue') {
+async function save(route, data, intent = 'review') {
     const page = await request(route);
     assert.equal(page.status, 200, route);
-    const action = page.html.match(/<form class="fiscal-form"[\s\S]*?action="([^"]+)"/)[1];
-    return request(action, { _token: hidden(page.html, '_token'), ...(hidden(page.html, 'revision') ? { revision: hidden(page.html, 'revision') } : {}), intent, ...data });
+    const action = page.html.match(/<form class="fiscal-form[^"]*"[\s\S]*?action="([^"]+)"/)[1];
+    return request(action, { _token: hidden(page.html, '_token'), ...(hidden(page.html, 'revision') ? { revision: hidden(page.html, 'revision') } : {}), ...(hidden(page.html, 'review_token') ? { review_token: hidden(page.html, 'review_token') } : {}), intent, ...data });
 }
 function passed(message) { results.push(message); console.log('OK ' + message); }
 try {
@@ -62,6 +62,7 @@ try {
     }
     assert.equal((await request('/capturas', null, new Map())).status, 302);
     assert.equal((await request('/login', {})).status, 419);
+    assert.equal((await request('/capturas', { intent: 'draft' })).status, 419);
     const badHost = await new Promise((resolve, reject) => {
         const req = httpRequest(origin + '/login', { headers: { Host: 'wbalance.test' } }, res => { res.resume(); resolve(res.statusCode); });
         req.on('error', reject); req.end();
@@ -69,78 +70,77 @@ try {
     assert.equal(badHost, 404);
     assert.equal((await request('/.env')).status, 404);
     assert.equal((await request('/index.php')).status, 404);
-    passed('Guest restriction, CSRF enforcement, Host boundary and private-file protection');
+    passed('Authentication, fiscal POST CSRF, Host boundary and private-file protection');
     let page = await request('/login');
     assert.equal((await request('/login', { _token: hidden(page.html, '_token') })).status, 302);
     page = await request('/capturas/nueva');
-    assert.equal(page.status, 200);
-    assert.equal((page.html.match(/<input[^>]*type="radio"[^>]*checked/g) || []).length, 0);
-    assert.match(page.html, /option value="">Selecciona/);
-    assert.match(page.html, /name="employer_count"[^>]*value=""|value=""[^>]*name="employer_count"/);
-    passed('Isolated login and a new capture without preselected answers');
+    const visibleForm = page.html.replace(/<template[\s\S]*?<\/template>/g, '');
+    assert.equal((visibleForm.match(/data-employer-field=/g) || []).length, 4);
+    assert.equal((visibleForm.match(/name="deductions\[/g) || []).length, 8);
+    assert.doesNotMatch(visibleForm, /name="(?:institution_type|employer_count|worked_full_year|subsidy_state|beneficiary_reference|education_level)"/);
+    assert.doesNotMatch(visibleForm, /value="0.00"/);
+    passed('Exactly four income fields and eight deduction amounts, initially blank');
     let response = await save('/capturas/nueva', {}, 'draft');
     assert.equal(response.status, 302);
-    const first = new URL(response.location).pathname.replace(/\/paso\/1$/, '');
-    assert.equal((await request(first + '/paso/6', { _token: hidden((await request(first + '/paso/6')).html, '_token'), revision: hidden((await request(first + '/paso/6')).html, 'revision'), intent: 'finalize' })).status, 422);
-    assert.match((await request('/capturas')).html, /Borrador/);
-    passed('Empty drafts persist across requests and cannot finalize');
-    response = await save(first + '/paso/1', { institution_type: 'both', employer_count: '2', scope_confirmed: '1' });
-    assert.equal(response.status, 302);
-    for (const step of [2, 4, 5]) {
-        page = await request(first + '/paso/' + step);
-        assert.equal((page.html.match(/<input[^>]*type="radio"[^>]*checked/g) || []).length, 0);
-    }
-    assert.equal((await save(first + '/paso/2', {})).status, 422);
-    assert.equal((await save(first + '/paso/2', { worked_full_year: '0', simultaneous_employers: '1', changed_employment: '1' })).status, 302);
-    assert.equal((await save(first + '/paso/3', { 'employers[0][taxable_income]': '-1' }, 'draft')).status, 422);
-    assert.equal((await save(first + '/paso/3', {
-        'employers[0][label]': 'Pagador ficticio A', 'employers[0][taxable_income]': '350000.25', 'employers[0][exempt_income]': '0',
-        'employers[1][label]': 'Pagador ficticio B', 'employers[1][taxable_income]': '120000', 'employers[1][exempt_income]': '10000.01',
-    })).status, 302);
-    const retention = {
-        'employers[0][isr_state]': 'known', 'employers[0][isr_withheld]': '0', 'employers[0][subsidy_state]': 'not_applicable',
-        'employers[1][isr_state]': 'unknown', 'employers[1][subsidy_state]': 'unknown',
-    };
-    assert.equal((await save(first + '/paso/4', retention)).status, 302);
-    assert.equal((await save(first + '/paso/5', {
-        has_deductions: '1', 'selected_categories[0]': 'medical', 'selected_categories[1]': 'tuition',
-        'deductions[0][category]': 'medical', 'deductions[0][amount]': '2000.50',
-        'deductions[1][category]': 'tuition', 'deductions[1][amount]': '12000',
-        'deductions[1][education_level]': 'Secundaria', 'deductions[1][beneficiary_reference]': 'Beneficiario ficticio 1',
-    })).status, 302);
-    assert.equal((await save(first + '/paso/6', {}, 'finalize')).status, 422);
-    passed('All six steps and server validation without JavaScript; unknown amounts block ready');
-    // Inspect the dedicated QA SQLite directly, without loading Laravel or any MySQL configuration.
+    const edit = new URL(response.location).pathname;
+    const first = edit.replace(/\/editar$/, '');
+    const review = first + '/revision';
+    response = await save(review, {}, 'finalize');
+    assert.equal(response.status, 422);
+    assert.match(response.html, /Completa este importe/);
     const sqlite = output.match(/SQLite: (.+)\r?\n/)[1].trim();
     function query(sql) {
         const code = '$db = new PDO("sqlite:".$argv[1]); echo json_encode($db->query($argv[2])->fetchAll(PDO::FETCH_ASSOC), JSON_THROW_ON_ERROR);';
-        const check = spawnSync(php, ['-r', code, sqlite, sql], { env, encoding: 'utf8', windowsHide: true });
-        assert.equal(check.status, 0, check.stderr);
-        return JSON.parse(check.stdout);
+        const checked = spawnSync(php, ['-r', code, sqlite, sql], { env, encoding: 'utf8', windowsHide: true });
+        assert.equal(checked.status, 0, checked.stderr);
+        return JSON.parse(checked.stdout);
     }
-    const rows = query('SELECT isr_state, isr_withheld, subsidy_state, employment_subsidy FROM fiscal_employers ORDER BY position');
-    assert.equal(Number(rows[0].isr_withheld), 0);
-    assert.equal(rows[0].employment_subsidy, null);
-    assert.equal(rows[1].isr_withheld, null);
-    assert.equal(rows[1].employment_subsidy, null);
+    assert.equal(query('SELECT annual_gross_income FROM fiscal_employers')[0].annual_gross_income, null);
     assert.equal(query('SELECT status FROM fiscal_captures')[0].status, 'draft');
-    passed('Known zero, unknown NULL and not-applicable NULL remain distinct in SQLite');
-    assert.equal((await save(first + '/paso/4', { ...retention, 'employers[1][isr_state]': 'known', 'employers[1][isr_withheld]': '24000', 'employers[1][subsidy_state]': 'known', 'employers[1][employment_subsidy]': '0' })).status, 302);
-    assert.equal((await save(first + '/paso/6', {}, 'finalize')).status, 302);
+    passed('Empty drafts persist as NULL and incomplete finalization is rejected');
+    const fields = {
+        'employers[0][annual_gross_income]': '350000.25', 'employers[0][isr_withheld]': '45000',
+        'employers[0][annual_bonus]': '20000', 'employers[0][vacation_premium]': '5000',
+        'employers[1][annual_gross_income]': '120000', 'employers[1][isr_withheld]': '0',
+        'employers[1][annual_bonus]': '0', 'employers[1][vacation_premium]': '0',
+    };
+    const categories = ['medical', 'funeral', 'donations', 'mortgage_interest', 'retirement', 'medical_insurance', 'tuition', 'school_transport'];
+    for (const category of categories) fields['deductions[' + category + ']'] = category === 'medical' ? '18000' : '0';
+    const beforeInvalid = JSON.stringify(query('SELECT * FROM fiscal_employers'));
+    for (const invalid of ['-1', '1.001', '1e3', '1,000.00']) {
+        response = await save(edit, { ...fields, 'employers[0][annual_bonus]': invalid }, 'draft');
+        assert.equal(response.status, 422);
+    }
+    response = await save(edit, { ...fields, 'employers[0][annual_gross_income]': '24999.99' }, 'draft');
+    assert.equal(response.status, 422);
+    assert.equal(JSON.stringify(query('SELECT * FROM fiscal_employers')), beforeInvalid);
+    passed('Invalid money and inconsistent benefit components cannot change saved data');
+    response = await save(edit, fields);
+    assert.equal(response.status, 302);
+    assert.equal(new URL(response.location).pathname, review);
+    const rows = query('SELECT annual_gross_income, annual_bonus, vacation_premium, taxable_income, exempt_income FROM fiscal_employers ORDER BY position');
+    assert.equal(Number(rows[0].annual_gross_income), 350000.25);
+    assert.equal(rows[0].taxable_income, null);
+    assert.equal(rows[0].exempt_income, null);
+    assert.equal(Number(rows[1].annual_bonus), 0);
+    assert.equal(query('SELECT * FROM fiscal_deductions').length, 8);
+    const beforeReview = JSON.stringify(rows);
+    assert.equal((await request(review)).status, 200);
+    assert.equal(JSON.stringify(query('SELECT annual_gross_income, annual_bonus, vacation_premium, taxable_income, exempt_income FROM fiscal_employers ORDER BY position')), beforeReview);
+    assert.equal((await save(review, {}, 'finalize')).status, 302);
     assert.equal(query('SELECT status FROM fiscal_captures')[0].status, 'ready');
-    // Correct a saved capture, recover its new value and finalize again.
-    assert.equal((await save(first + '/paso/2', { worked_full_year: '1', simultaneous_employers: '1', changed_employment: '0' }, 'draft')).status, 302);
+    passed('Two employers, eight categories and review/finalization preserve gross totals and explicit zero');
+    const correction = { ...fields, 'deductions[funeral]': '1000.50' };
+    assert.equal((await save(edit, correction, 'draft')).status, 302);
     assert.equal(query('SELECT status FROM fiscal_captures')[0].status, 'draft');
-    assert.match((await request(first + '/paso/2')).html, /value="1"\s+checked/);
-    assert.equal((await save(first + '/paso/6', {}, 'finalize')).status, 302);
-    passed('Complete capture reaches ready; corrections persist and revalidate');
-    assert.equal((await request('/logout', { _token: hidden((await request(first + '/paso/1')).html, '_token') })).status, 302);
-    assert.equal((await request(first + '/paso/1')).status, 302);
+    assert.equal((await save(review, {}, 'finalize')).status, 302);
+    page = await request(edit);
+    assert.equal((await request('/logout', { _token: hidden(page.html, '_token') })).status, 302);
+    assert.equal((await request(edit)).status, 302);
     page = await request('/login');
-    await request('/login', { _token: hidden(page.html, '_token') });
-    assert.equal((await request(first + '/paso/1')).status, 200);
-    passed('Logout/login preserves saved captures and requires authentication');
-
+    assert.equal((await request('/login', { _token: hidden(page.html, '_token') })).status, 302);
+    assert.match((await request('/capturas')).html, new RegExp(first.replaceAll('/', '\\/')));
+    passed('Corrections return ready to draft and saved captures survive logout/login');
     if (process.argv.includes('--chrome')) {
         const chromePath = process.env.FISCAL_DEMO_CHROME || 'C:/Program Files/Google/Chrome/Application/chrome.exe';
         const profile = path.join(temporary, 'chrome');
@@ -208,108 +208,74 @@ try {
         await evaluate("document.querySelector('button[type=submit]').click()");
         await until("location.pathname === '/capturas' && document.readyState === 'complete'");
         await go('/capturas/nueva');
-        assert.equal(await evaluate("document.querySelectorAll('input[type=radio]:checked').length"), 0);
+        assert.equal(await evaluate("document.querySelectorAll('[data-simple-employer]').length"), 1);
+        assert.equal(await evaluate("[...document.querySelectorAll('.simple-fiscal-form input:not([type=hidden])')].every(input => input.value === '')"), true);
+        await evaluate("document.querySelector('[data-add-employer]').click()");
+        assert.equal(await evaluate("document.querySelectorAll('[data-simple-employer]').length"), 2);
+        await evaluate("document.querySelectorAll('[data-simple-employer]')[1].querySelector('input').value = '0'; document.querySelector('[data-remove-employer]').click()");
+        assert.equal(await evaluate("document.querySelector('[data-employer-field]').value"), '0');
+        assert.equal(await evaluate("document.querySelector('[data-employer-field]').name"), 'employers[0][annual_gross_income]');
+        assert.equal(await evaluate("document.querySelector('[data-remove-employer]').hidden"), true);
+        await evaluate("for (let i=0; i<9; i++) document.querySelector('[data-add-employer]').click()");
+        assert.equal(await evaluate("document.querySelectorAll('[data-simple-employer]').length"), 10);
+        assert.equal(await evaluate("document.querySelector('[data-add-employer]').disabled"), true);
+        assert.equal(await evaluate("(() => { const ids=[...document.querySelectorAll('input[id]')].map(input=>input.id); return new Set(ids).size===ids.length && [...document.querySelectorAll('input[id]')].every(input=>document.querySelector('label[for=\"'+input.id+'\"]') && document.getElementById(input.getAttribute('aria-describedby'))); })()"), true);
+        await evaluate("while(document.querySelectorAll('[data-simple-employer]').length>1) [...document.querySelectorAll('[data-remove-employer]')].at(-1).click()");
         await evaluate("document.querySelector('button[value=draft]').click()");
-        await until("location.pathname.endsWith('/paso/1') && document.querySelector('[name=revision]') !== null");
-        const browserCapture = await evaluate("location.pathname.slice(0, -'/paso/1'.length)");
-        await go('/capturas');
-        assert.equal(await evaluate(`Boolean(document.querySelector('a[href="${origin}${browserCapture}/paso/1"]'))`), true);
-        await go(browserCapture + '/paso/1');
-        passed('Chrome creates, saves and reopens a real draft through Laravel');
+        await until("location.pathname.endsWith('/editar') && document.querySelector('[name=revision]') !== null");
+        const browserEdit = await evaluate('location.pathname');
+        const browserBase = browserEdit.replace(/\/editar$/, '');
+        passed('Chrome: blank defaults, add/remove employers, ten-employer limit, unique labels and preserved zero');
         await cdp('Emulation.setDeviceMetricsOverride', { width: 320, height: 800, deviceScaleFactor: 1, mobile: true });
+        await go(browserBase + '/revision');
+        expectedValidation.add(origin + browserBase);
         const beforeValidation = savedData();
-        expectedValidation.add(origin + browserCapture + '/paso/1');
-        await evaluate("document.querySelector('button[value=continue]').click()");
-        await until("document.querySelector('[data-fiscal-errors]') !== null && document.readyState === 'complete'");
-        assert.equal(await evaluate("document.activeElement.matches('[data-fiscal-errors]')"), true);
-        assert.equal(await evaluate("document.querySelector('[data-fiscal-errors]').getBoundingClientRect().top >= document.querySelector('.client-mobile-bar').getBoundingClientRect().bottom"), true);
+        await evaluate("document.querySelector('button[value=finalize]').click()");
+        await until("document.querySelector('[data-simple-errors]') !== null && document.readyState === 'complete'");
+        assert.equal(await evaluate("document.activeElement.matches('[data-simple-errors]')"), true);
+        assert.equal(await evaluate("document.activeElement.getBoundingClientRect().top >= document.querySelector('.client-mobile-bar').getBoundingClientRect().bottom"), true);
         assert.ok(await contrast('.fiscal-error-summary') >= 4.5);
         assert.equal(savedData(), beforeValidation);
-        passed('Mobile errors stay visible below the fixed bar and do not change saved data');
+        passed('Chrome: incomplete review is rejected with visible focused errors below the fixed bar');
         await mkdir(artifacts, { recursive: true });
         const beforeNavigation = savedData();
         for (const width of [320, 375, 390, 430, 768, 1440]) {
             await cdp('Emulation.setDeviceMetricsOverride', { width, height: 800, deviceScaleFactor: 1, mobile: width < 768 });
-            for (let step = 1; step <= 6; step++) {
-                await go(first + '/paso/' + step);
-                assert.equal(await evaluate('document.documentElement.scrollWidth <= innerWidth'), true, `Overflow ${width} / ${step}`);
-                assert.equal(await evaluate("document.querySelector('progress').value"), step);
-                assert.equal(await evaluate("document.querySelectorAll('.fiscal-progress li.is-complete').length"), 5);
-                assert.equal(await evaluate("getComputedStyle(document.querySelector('.fiscal-progress .is-complete .fiscal-step-marker')).backgroundColor"), 'rgb(0, 46, 45)');
-                assert.equal(await evaluate("getComputedStyle(document.querySelector('.client-button-primary')).backgroundColor"), 'rgb(129, 15, 31)');
+            for (const [view, route] of [['form', edit], ['review', review]]) {
+                await go(route);
+                assert.equal(await evaluate('document.documentElement.scrollWidth <= innerWidth'), true, 'Overflow ' + width + '/' + view);
+                if (view === 'form') {
+                    assert.equal(await evaluate("getComputedStyle(document.querySelector('.simple-section .fiscal-fields')).gridTemplateColumns.split(' ').length"), width < 768 ? 1 : 2);
+                    assert.equal(await evaluate("document.querySelectorAll('[data-simple-employer]').length"), 2);
+                    assert.equal(await evaluate("document.querySelectorAll('.simple-section input[name^=\"deductions[\"]').length"), 8);
+                }
                 if (width < 1100) {
-                    assert.equal(await evaluate("document.querySelector('.client-header-row').getBoundingClientRect().top >= document.querySelector('.client-mobile-bar').getBoundingClientRect().bottom"), true);
                     await evaluate('scrollTo(0, document.documentElement.scrollHeight)');
                     assert.equal(await evaluate("Math.abs(document.querySelector('.client-mobile-bar').getBoundingClientRect().top) < 1"), true);
                     assert.equal(await evaluate("getComputedStyle(document.querySelector('.client-mobile-bar')).position"), 'fixed');
+                    await evaluate("document.querySelector('[data-client-menu] summary').focus()");
+                    await press('Enter');
+                    await until("document.querySelector('[data-client-menu]').open && document.querySelector('[data-client-menu] summary').getAttribute('aria-expanded') === 'true'");
+                    assert.equal(await evaluate("document.querySelector('[data-client-menu] summary').getAttribute('aria-expanded')"), 'true');
+                    await press('Escape');
                     assert.equal(await evaluate("document.querySelector('[data-client-menu]').open"), false);
-                    await evaluate("document.querySelector('.fiscal-form input:not([type=hidden]):not(:disabled), .fiscal-form button').focus()");
-                    assert.equal(await evaluate("document.activeElement.getBoundingClientRect().top >= document.querySelector('.client-mobile-bar').getBoundingClientRect().bottom"), true, `Hidden focus ${width}/${step}`);
-                    await evaluate('scrollTo(0, 0)');
-                } else {
-                    assert.equal(await evaluate("getComputedStyle(document.querySelector('.client-mobile-bar')).display"), 'none');
-                    assert.equal(await evaluate("getComputedStyle(document.querySelector('.client-sidebar')).position"), 'fixed');
+                    assert.equal(await evaluate("document.activeElement.matches('[data-client-menu] summary')"), true);
+                    await evaluate("document.querySelector('main input:not([type=hidden]), main button, main a').focus()");
+                    assert.equal(await evaluate("document.activeElement.getBoundingClientRect().top >= document.querySelector('.client-mobile-bar').getBoundingClientRect().bottom"), true);
                 }
-                if ([390, 1440].includes(width)) {
-                    const metrics = await cdp('Page.getLayoutMetrics');
-                    const size = metrics.cssContentSize || metrics.contentSize;
-                    const shot = await cdp('Page.captureScreenshot', { format: 'png', captureBeyondViewport: true, clip: { x: 0, y: 0, width: Math.ceil(size.width), height: Math.ceil(size.height), scale: 1 } });
-                    await writeFile(path.join(artifacts, `step-${step}-${width}.png`), Buffer.from(shot.data, 'base64'));
-                }
-            }
-            assert.ok(await contrast('.fiscal-feedback-success') >= 4.5);
-            assert.ok(await contrast('.fiscal-feedback[role=note]') >= 4.5);
-            assert.ok(await contrast('.fiscal-step-marker') >= 4.5);
-            if (width < 1100) {
-                await evaluate("scrollTo(0, document.documentElement.scrollHeight); document.querySelector('[data-client-menu] summary').focus({preventScroll:true})");
-                if (width === 375) {
-                    const shot = await cdp('Page.captureScreenshot', { format: 'png' });
-                    await writeFile(path.join(artifacts, 'mobile-375-scrolled.png'), Buffer.from(shot.data, 'base64'));
-                }
-                await press('Enter');
-                await until("document.querySelector('[data-client-menu]').open && document.querySelector('[data-client-menu] summary').getAttribute('aria-expanded') === 'true'");
-                assert.equal(await evaluate(`(() => {
-                    const links = document.querySelector('.client-mobile-links'), rect = links.getBoundingClientRect();
-                    const link = links.querySelector('a').getBoundingClientRect();
-                    return rect.top >= document.querySelector('.client-mobile-bar').getBoundingClientRect().bottom - 1
-                        && rect.bottom <= innerHeight && links.contains(document.elementFromPoint(link.x + 10, link.y + 10));
-                })()`), true, `Menu bounds/stacking ${width}`);
-                if (width === 430) {
-                    const shot = await cdp('Page.captureScreenshot', { format: 'png' });
-                    await writeFile(path.join(artifacts, 'mobile-430-menu.png'), Buffer.from(shot.data, 'base64'));
-                }
-                await press('Escape');
-                await until("!document.querySelector('[data-client-menu]').open");
-                assert.equal(await evaluate("document.activeElement === document.querySelector('[data-client-menu] summary')"), true);
-                await press('Enter');
-                await until("document.querySelector('[data-client-menu]').open");
-                // Observe close-on-link without leaving the form during this keyboard check.
-                await evaluate(`(() => {
-                    const menu = document.querySelector('[data-client-menu]');
-                    window.demoLinkClosed = null;
-                    menu.addEventListener('click', event => {
-                        if (event.target.closest('a')) { event.preventDefault(); window.demoLinkClosed = !menu.open; }
-                    }, {once:true});
-                    menu.querySelector('a').focus();
-                })()`);
-                await press('Enter');
-                await until('window.demoLinkClosed === true');
-                assert.equal(await evaluate("document.querySelector('[data-client-menu] summary').getAttribute('aria-expanded')"), 'false');
                 await evaluate('scrollTo(0, 0)');
-            }
-            await go('/cliente/perfil');
-            assert.equal(await evaluate('document.documentElement.scrollWidth <= innerWidth'), true);
-            assert.ok(await contrast('.client-profile-note') >= 4.5);
-            if (width < 1100) {
-                await evaluate('scrollTo(0, document.documentElement.scrollHeight)');
-                assert.equal(await evaluate("Math.abs(document.querySelector('.client-mobile-bar').getBoundingClientRect().top) < 1"), true);
+                if ([390, 1440].includes(width)) {
+                    const metrics = await cdp('Page.getLayoutMetrics'), size = metrics.cssContentSize || metrics.contentSize;
+                    const shot = await cdp('Page.captureScreenshot', { format: 'png', captureBeyondViewport: true, clip: { x: 0, y: 0, width: Math.ceil(size.width), height: Math.ceil(size.height), scale: 1 } });
+                    await writeFile(path.join(artifacts, view + '-' + width + '.png'), Buffer.from(shot.data, 'base64'));
+                }
             }
         }
         assert.equal(savedData(), beforeNavigation);
         assert.deepEqual(failures, []);
-        passed('Chrome: six steps at six widths; fixed mobile bar, keyboard menus, visible focus and unchanged saved data');
-        passed('Green completion/success and distinct notices/errors meet 4.5:1 text contrast; primary buttons stay wine');
-        passed('12 step screenshots and 2 mobile navigation screenshots; profile layout checked; no unexpected JS/resource failures');
+        assert.equal(await evaluate('localStorage.length + sessionStorage.length'), 0);
+        passed('Chrome: form/review at six widths, responsive columns, fixed bar, Enter/Escape/focus and unchanged stored data');
+        passed('Four screenshots, empty browser storage and no unexpected JS/resource failures');
         await cdp('Browser.close').catch(() => {});
     }
     for (let i = 0; i < protectedPaths.length; i++) assert.deepEqual(await readFile(path.join(root, protectedPaths[i])), before[i]);

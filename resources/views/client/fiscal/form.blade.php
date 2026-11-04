@@ -7,6 +7,7 @@
 <x-layouts.client title="Calculadora fiscal">
     @vite(['resources/css/fiscal-capture.css', 'resources/js/fiscal-capture.js'])
     <div class="client-page-heading"><div><p class="client-eyebrow">Estimación preliminar · Captura manual</p><h1>Tu información fiscal</h1><p>Reúne tus datos del ejercicio {{ $capture?->fiscal_year ?? config('fiscal.fiscal_year') }}. Aquí todavía no se realizan cálculos.</p></div></div>
+    <p class="fiscal-feedback" role="note">Captura anterior. Conserva su estructura y sus importes originales. Las nuevas capturas utilizan el formulario simplificado.</p>
     <section class="fiscal-progress" aria-label="Avance de la captura">
         <p>Paso {{ $step }} de 6 <span>{{ Form::STEPS[$step] }}</span></p>
         <progress max="6" value="{{ $step }}" aria-label="Paso {{ $step }} de 6"></progress>

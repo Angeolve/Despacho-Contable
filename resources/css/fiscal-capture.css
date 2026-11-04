@@ -71,6 +71,36 @@
 .fiscal-saved-list > a { display: flex; align-items: center; flex-wrap: wrap; gap: 15px; margin-bottom: 12px; padding: 20px; border: 1px solid var(--client-line); border-radius: 8px; background: #fffdf9; color: var(--client-ink); font-size: 13px; }
 .fiscal-saved-list a > svg { margin-left: auto; }
 .fiscal-form [hidden] { display: none !important; }
+.fiscal-presentation { margin-bottom: 28px; padding: clamp(24px, 3.5vw, 42px); border: 1px solid #d5ac5833; border-radius: 16px; background: var(--client-burgundy); color: var(--client-ivory); }
+.fiscal-presentation-eyebrow { display: flex; align-items: center; gap: 12px; margin-bottom: 22px; color: var(--client-gold); font-size: 10px; font-weight: 600; letter-spacing: .14em; line-height: 1.9; }
+.fiscal-presentation-eyebrow > svg { width: 21px; height: 21px; }
+.fiscal-presentation h1 { max-width: 720px; margin-bottom: 20px; color: var(--client-ivory); font-size: clamp(32px, 3.7vw, 49px); letter-spacing: -.035em; line-height: 1.15; text-wrap: balance; }
+.fiscal-presentation h1 > span { color: var(--client-gold); }
+.fiscal-presentation-description { max-width: 760px; font-size: 14px; line-height: 1.85; }
+.fiscal-presentation-context { margin-top: 19px; color: var(--client-gold); font-size: 12px; line-height: 1.8; }
+.fiscal-presentation-notice { max-width: 800px; margin-top: 25px; padding: 15px 18px; border-left: 2px solid var(--client-gold); border-radius: 0 6px 6px 0; background: #ffffff08; color: var(--client-ivory); font-size: 12px; line-height: 1.8; }
+.simple-section { margin-bottom: 24px; background: #fff; }
+.simple-section > h2 { display: flex; align-items: center; gap: 10px; margin-bottom: 22px; color: var(--client-burgundy); font-size: 23px; line-height: 1.4; }
+.simple-section > h2 > svg { width: 22px; height: 22px; color: var(--client-green); }
+.simple-employer { min-width: 0; margin-block: 20px; padding: 20px; border: 1px solid var(--client-line); border-radius: 9px; }
+.simple-employer > legend { display: flex; gap: 9px; align-items: center; max-width: 100%; padding-inline: 6px; color: var(--client-green); font-size: 13px; font-weight: 600; }
+.simple-employer > legend svg { width: 19px; height: 19px; flex-shrink: 0; }
+.simple-employer .fiscal-field { margin-bottom: 0; }
+.simple-section .fiscal-field { align-self: start; }
+.fiscal-money-control { position: relative; }
+.fiscal-money-control > span { position: absolute; left: 13px; top: 50%; transform: translateY(-50%); color: var(--client-muted); pointer-events: none; }
+.fiscal-money-control > input { padding-left: 29px !important; background: white !important; font-variant-numeric: tabular-nums; }
+.simple-add-employer { display: inline-flex; align-items: center; gap: 10px; min-height: 44px; padding-block: 8px; color: var(--client-green); font-size: 13px; cursor: pointer; }
+.simple-add-employer:disabled { opacity: .55; cursor: default; }
+.simple-entry-note { margin-block: 24px 12px; }
+.simple-review-deductions { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 23px; }
+.simple-review-deductions dt { color: var(--client-muted); font-size: 12px; line-height: 1.6; }
+.simple-review-deductions dd { margin-top: 7px; color: var(--client-ink); font-size: 14px; }
+.simple-review-actions { margin-block: 24px; }
+@media(max-width:767px) {
+    .simple-section .fiscal-fields, .simple-review-deductions { grid-template-columns: minmax(0,1fr); }
+    .simple-employer { padding: 16px 12px; }
+}
 @media(max-width:1099px) { .fiscal-progress ol { grid-template-columns: repeat(3,minmax(0,1fr)); } }
 @media(max-width:600px) {
     .fiscal-card { padding: 21px 17px; }

@@ -27,19 +27,24 @@ class FiscalCaptureController extends Controller
     {
         $this->service->start($request->user());
 
-        return $this->form(null, 1);
+        return app(SimplifiedFiscalCaptureController::class)->create($request);
     }
 
     public function edit(Request $request, int $capture, int $step)
     {
         abort_unless($step >= 1 && $step <= 6, 404);
 
-        return $this->form($this->service->open($request->user(), $capture), $step);
+        $model = $this->service->open($request->user(), $capture);
+        if ($model->form_version === 2) {
+            return redirect()->route($step === 6 ? 'fiscal-captures.simple.review' : 'fiscal-captures.simple.edit', $model->id);
+        }
+
+        return $this->form($model, $step);
     }
 
     public function store(Request $request)
     {
-        return $this->persist($request, null, 1);
+        return app(SimplifiedFiscalCaptureController::class)->store($request);
     }
 
     public function update(Request $request, int $capture, int $step)

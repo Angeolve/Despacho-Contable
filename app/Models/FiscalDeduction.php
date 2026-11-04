@@ -8,6 +8,7 @@ use LogicException;
 
 class FiscalDeduction extends Model
 {
+    // Original catalog for version-1 validation. Version 2 uses SimplifiedFiscalForm::CATEGORIES.
     public const CATEGORIES = [
         'medical', 'medical_insurance', 'tuition',
         'mortgage_interest', 'donations', 'retirement',

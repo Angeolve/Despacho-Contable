@@ -45,6 +45,7 @@ class FiscalCapture extends Model
     {
         return [
             'fiscal_year' => 'integer',
+            'form_version' => 'integer',
             'employer_count' => 'integer',
             'scope_confirmed' => 'boolean',
             'worked_full_year' => 'boolean',
