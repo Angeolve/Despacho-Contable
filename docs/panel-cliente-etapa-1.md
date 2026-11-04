@@ -1,5 +1,7 @@
 # Sprint 2 · Etapa 1: panel del cliente
 
+Documento histórico de esta etapa: conserva sus resultados y pendientes tal como se registraron entonces. El formulario, la migración adicional y el estado final del Sprint se consolidan en [Cierre del Sprint 2 para revisión](cierre-sprint-2.md); los pendientes de este texto no sustituyen el alcance posterior aprobado.
+
 ## Alcance entregado
 
 La pantalla provisional del cliente se sustituyó por un panel personal con bienvenida, menú de seis opciones, acceso informativo al catálogo público y perfil de solo lectura. La identidad utiliza borgoña `#390304`, vino `#810F1F`, verde petróleo `#002E2D`, dorado `#D5AC58` y marfil `#F8F5F0`, junto con el logotipo oficial existente.

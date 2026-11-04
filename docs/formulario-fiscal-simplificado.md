@@ -1,5 +1,7 @@
 # Formulario fiscal simplificado — Sprint 2
 
+Estado consolidado y trazabilidad: [informe para revisión de cierre del Sprint 2](cierre-sprint-2.md). El cierre formal sigue pendiente de confirmación del usuario.
+
 ## Alcance definitivo
 
 La interfaz nueva tiene una sola pantalla: Ingresos del ejercicio y Deducciones personales, seguida de una revisión breve. Mantiene logotipo, navegación, encabezado móvil fijo y colores de WBalance. Tarjetas blancas, dos columnas desde 768 px y una columna por debajo de ese ancho.
@@ -57,7 +59,7 @@ form_version identifica la interpretación:
 
 No se convierten importes antiguos a brutos ni se deduce aguinaldo de totales históricos. Las rutas y servicios de cada versión rechazan escrituras de la otra versión. Las consultas siguen partiendo del cliente autenticado.
 
-## Migración adicional y MySQL pendiente
+## Migración adicional aplicada a MySQL
 
 Archivo: database/migrations/2026_11_03_000001_add_simplified_fiscal_capture_fields.php.
 
@@ -69,15 +71,15 @@ Su up():
 
 No crea tablas nuevas, elimina columnas históricas ni actualiza sus importes. Las tres migraciones originales permanecen intactas. El down() rechaza revertir si existen capturas simplificadas o las categorías nuevas.
 
-**NO se ha aplicado a wbalance_db.** Requiere autorización posterior expresa. La aplicación normal continúa bloqueada y no necesita las nuevas columnas mientras no se habiliten capturas reales.
+**Aplicada a wbalance_db con autorización expresa**, el 3 de noviembre de 2026, horario de Ciudad de México. Quedó registrada como id 11, lote 5; once migraciones aplicadas y ninguna pendiente. Las trece tablas originales, tres usuarios, dos roles, relaciones e índices se conservaron. Capturas, patrones y deducciones permanecieron en cero; no se insertaron datos ficticios en MySQL. La aplicación normal continúa bloqueada: esta actualización de esquema no habilita capturas comerciales.
 
-Comando preparado exclusivamente para una aplicación posteriormente autorizada; NO ejecutado:
+Comando ejecutado una sola vez, con salida 0; se conserva como registro de la aplicación y no como instrucción para repetirla:
 
 ```powershell
 & 'D:\laragon\bin\php\php-8.3.33-Win32-vs16-x64\php.exe' artisan migrate --database=mysql --path=database/migrations/2026_11_03_000001_add_simplified_fiscal_capture_fields.php --no-interaction
 ```
 
-Antes de una eventual aplicación deben confirmarse destino efectivo y respaldo vigente. Las pruebas de esta entrega usan únicamente SQLite aislado y no certifican la ejecución nativa de este ALTER en MySQL.
+Antes de aplicar se verificaron destino, esquema, datos y respaldo privado persistente. Después se comprobaron las cuatro columnas nuevas, DECIMAL(14,2) NULL, el ENUM ampliado y la integridad de los datos. Las pruebas de comportamiento usaron SQLite aislado; la aplicación autorizada y la inspección posterior constituyen la evidencia de ejecución real en MySQL. Los informes y su ubicación privada están en el [inventario de evidencias](evidencias-residencia-sprint-2.md#3-evidencias-persistentes-de-migración-y-pruebas).
 
 ## Demostración y verificaciones
 

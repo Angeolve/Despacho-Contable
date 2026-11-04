@@ -1,5 +1,7 @@
 # Demostración local — formulario simplificado del Sprint 2
 
+El alcance final, los requisitos y el estado de MySQL están consolidados en el [informe para revisión de cierre del Sprint 2](cierre-sprint-2.md). La [guía de evidencias para residencia](evidencias-residencia-sprint-2.md) distingue imágenes actuales, antecedentes y capturas pendientes.
+
 La versión actual utiliza una sola pantalla de Ingresos del ejercicio y Deducciones personales, seguida de una revisión breve. Las nuevas capturas tienen cuatro importes por patrón y ocho categorías de deducciones. No hay preguntas laborales ni datos condicionales adicionales.
 
 Consulta la [definición de campos y compatibilidad histórica](formulario-fiscal-simplificado.md). Este documento sustituye las instrucciones anteriores de seis pasos para capturas nuevas; las capturas históricas conservan su formato original.
@@ -112,6 +114,8 @@ Las capturas utilizan importes ficticios introducidos por las pruebas; no repres
 
 Las evidencias anteriores de seis pasos permanecen en sus directorios; no se borraron. La revisión humana en Edge y dispositivos físicos puede complementar estas comprobaciones de Chrome.
 
-## MySQL pendiente
+## Estado de MySQL e independencia de la demostración
 
-La migración 2026_11_03_000001_add_simplified_fiscal_capture_fields.php está preparada y probada en SQLite. **No se ejecutó en wbalance_db.** Su aplicación a MySQL requiere autorización posterior expresa. El comando y los cambios están documentados en [Formulario simplificado](formulario-fiscal-simplificado.md).
+La migración 2026_11_03_000001_add_simplified_fiscal_capture_fields.php **se aplicó con autorización expresa a wbalance_db** el 3 de noviembre de 2026, horario de Ciudad de México: id 11, lote 5. La evidencia final confirma once migraciones aplicadas, cero pendientes y conservación de las trece tablas, tres usuarios y dos roles. Las tablas fiscales permanecieron vacías y las pruebas no introdujeron registros allí.
+
+Esto no cambia el aislamiento de esta demostración: su arranque y los comprobadores siguen utilizando exclusivamente sus propios archivos SQLite y no ejecutan operaciones en MySQL. Tampoco habilita la calculadora normal. El comando ya ejecutado y los campos están documentados en [Formulario simplificado](formulario-fiscal-simplificado.md); la verificación y los registros privados se identifican en el [informe de cierre para revisión](cierre-sprint-2.md). El Sprint 2 no queda formalmente cerrado por esta actualización documental.

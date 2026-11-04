@@ -1,5 +1,7 @@
 # Sprint 2: navegación entre el panel y la landing
 
+Documento histórico del ajuste de navegación. La captura fiscal que aquí figuraba como pendiente se desarrolló y simplificó posteriormente. Consultar [Cierre del Sprint 2 para revisión](cierre-sprint-2.md) para el estado final; la decisión del catálogo centralizado del Sprint 4 se conserva.
+
 ## Ajuste entregado
 
 El menú lateral y su equivalente móvil conservan un único acceso principal «Catálogo de servicios», con destino temporal `/#servicios`. Se elimina «Visitar sitio público», que estaba al pie del menú lateral y abría la misma landing sin el ancla. El cierre de sesión permanece disponible. Los enlaces contextuales «Explorar catálogo» del inicio y «Consultar catálogo público» de las pantallas informativas se conservan; no son apartados adicionales del menú.

@@ -1,5 +1,7 @@
 # Sprint 2, Etapa 2B: formulario de captura fiscal aislado
 
+Documento histórico del formato de seis pasos, conservado como versión 1. Las nuevas capturas usan el formato simplificado aprobado de versión 2. Consultar [Cierre del Sprint 2 para revisión](cierre-sprint-2.md) para el alcance y resultados finales; los seis pasos y sus criterios anteriores no son requisitos pendientes de la interfaz nueva.
+
 ## Resultado y acceso cerrado
 
 Se implementó el formulario guiado de seis pasos usando las tablas y modelos de la Etapa 2A. No se agregaron migraciones ni dependencias y no se abrió ninguna conexión con MySQL durante esta etapa. No se insertaron datos fiscales ficticios en `wbalance_db`.

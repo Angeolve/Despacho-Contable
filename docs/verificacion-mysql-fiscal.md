@@ -1,5 +1,7 @@
 # Verificación MySQL de las migraciones fiscales
 
+Documento histórico de la verificación previa del 30 de octubre. Posteriormente se aplicaron las tres migraciones originales y la adicional del formulario simplificado. El estado final registrado es once migraciones aplicadas y ninguna pendiente, documentado en [Cierre del Sprint 2 para revisión](cierre-sprint-2.md). Las afirmaciones de tablas todavía ausentes corresponden únicamente al momento de esta verificación inicial.
+
 Fecha: 30 de octubre de 2026, zona America/Mexico_City.
 
 ## Resultado

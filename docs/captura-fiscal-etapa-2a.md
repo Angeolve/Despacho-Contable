@@ -1,5 +1,7 @@
 # Sprint 2, Etapa 2A: estructura de captura fiscal
 
+Documento histórico del esquema original. La versión final amplía campos y categorías mediante una migración adicional ya aplicada a MySQL. Consultar [Cierre del Sprint 2 para revisión](cierre-sprint-2.md) para el esquema consolidado, once migraciones aplicadas y ninguna pendiente; las tablas y cifras siguientes describen esta etapa anterior.
+
 ## Alcance
 
 Se agregan únicamente tres migraciones, tres modelos Eloquent, su relación con User, configuración del ejercicio y límites operativos, y pruebas de almacenamiento. Las migraciones anteriores permanecen intactas. Durante la entrega inicial no se aplicaron migraciones ni se abrió una conexión contra MySQL real; su aplicación posterior autorizada se documenta en [aplicación de migraciones fiscales](aplicacion-migraciones-fiscales.md).

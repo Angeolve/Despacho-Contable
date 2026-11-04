@@ -1,5 +1,7 @@
 # Aplicación autorizada de migraciones fiscales en MySQL
 
+Documento histórico de la aplicación de las tres migraciones originales del 30 de octubre. La migración adicional del formulario simplificado se aplicó después, en el lote 5. El [informe para revisión de cierre del Sprint 2](cierre-sprint-2.md) consolida once migraciones aplicadas, ninguna pendiente y el formulario final; los pendientes de Etapa 2B siguientes describen aquel momento anterior.
+
 Las tres migraciones de la Etapa 2A del Sprint 2 se aplicaron el 30 de octubre de 2026, tras autorización expresa del usuario. No se inició la Etapa 2B ni se modificaron formularios, paneles, landing, autenticación o cuentas.
 
 ## Comprobaciones anteriores a la aplicación
