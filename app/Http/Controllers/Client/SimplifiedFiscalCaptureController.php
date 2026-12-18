@@ -9,6 +9,8 @@ use App\Services\SimplifiedFiscalCaptureService;
 use Illuminate\Database\QueryException;
 use Illuminate\Http\Request;
 use Illuminate\Support\MessageBag;
+use Illuminate\Support\Facades\Route;
+use Illuminate\Support\Facades\Schema;
 use Illuminate\Validation\ValidationException;
 
 class SimplifiedFiscalCaptureController extends Controller
@@ -66,17 +68,21 @@ class SimplifiedFiscalCaptureController extends Controller
         }
 
         return redirect()->route($request->input('intent') === 'draft' ? 'fiscal-captures.simple.edit' : 'fiscal-captures.simple.review', $capture->id)
-            ->with('fiscal_message', $capture->status === FiscalCapture::READY ? 'Captura lista. No se ha realizado ningún cálculo.' : 'Borrador guardado. Puedes continuar después.');
+            ->with('fiscal_message', $capture->status === FiscalCapture::READY ? 'Captura lista para estimar. Revisa los importes antes de continuar.' : 'Borrador guardado. Puedes continuar después.');
     }
 
     private function form(?FiscalCapture $capture, ?array $input = null, ?MessageBag $errors = null, int $status = 200, bool $review = false)
     {
+        $estimateAvailable = Route::has('fiscal-captures.estimates.store') && Schema::hasTable('fiscal_estimates');
+
         return response()->view($review ? 'client.fiscal.simple-review' : 'client.fiscal.simple-form', [
             'capture' => $capture,
             'data' => $input ?? ($capture ? $this->service->data($capture) : ['employers' => [[]], 'deductions' => []]),
             'formErrors' => $errors ?? new MessageBag,
             'revision' => $capture ? $this->access->revision($capture) : null,
             'reviewToken' => $capture && $review ? $this->service->reviewToken($capture) : null,
+            'estimateAvailable' => $estimateAvailable,
+            'latestEstimate' => $capture && $review && $estimateAvailable ? $capture->estimates()->latest('id')->first() : null,
         ], $status);
     }
 }

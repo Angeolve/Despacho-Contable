@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\Auth\AuthenticatedSessionController;
 use App\Http\Controllers\Client\FiscalCaptureController;
+use App\Http\Controllers\Client\FiscalEstimateController;
 use App\Http\Controllers\Client\SimplifiedFiscalCaptureController;
 use App\Models\Role;
 use App\Models\User;
@@ -30,14 +31,13 @@ Route::middleware('cache.headers:no_store;private')->group(function (): void {
         Route::get('/cliente', fn () => redirect()->route('fiscal-captures.index'))->name('client.home');
         Route::view('/cliente/perfil', 'client.profile')->name('client.profile');
         Route::get('/cliente/calculadora', fn () => redirect()->route('fiscal-captures.index'))->name('client.calculator');
-        foreach (['services' => 'mis-servicios', 'results' => 'resultados'] as $name => $path) {
-            Route::view('/cliente/'.$path, 'client.coming-soon', [
-                'title' => $name === 'services' ? 'Mis servicios' : 'Mis resultados',
-                'icon' => $name === 'services' ? 'services' : 'results',
+        Route::view('/cliente/mis-servicios', 'client.coming-soon', [
+                'title' => 'Mis servicios',
+                'icon' => 'services',
                 'heading' => 'Demostración local de captura fiscal',
-                'description' => 'Este entorno aislado solo permite revisar la captura. No hay contrataciones, pagos ni cálculos.',
-            ])->name('client.'.$name);
-        }
+                'description' => 'Este entorno aislado no permite contrataciones ni pagos.',
+            ])->name('client.services');
+        Route::get('/cliente/resultados', [FiscalEstimateController::class, 'index'])->name('client.results');
         Route::get('/documents/aviso-de-privacidad.pdf', fn () => response()->file(public_path(config('privacy.document'))))->name('privacy.notice');
         Route::prefix('capturas')->name('fiscal-captures.')->group(function (): void {
             Route::get('/', [FiscalCaptureController::class, 'index'])->name('index');
@@ -46,8 +46,11 @@ Route::middleware('cache.headers:no_store;private')->group(function (): void {
             Route::get('/{capture}/editar', [SimplifiedFiscalCaptureController::class, 'edit'])->whereNumber('capture')->name('simple.edit');
             Route::get('/{capture}/revision', [SimplifiedFiscalCaptureController::class, 'review'])->whereNumber('capture')->name('simple.review');
             Route::post('/{capture}', [SimplifiedFiscalCaptureController::class, 'update'])->whereNumber('capture')->name('simple.update');
+            Route::post('/{capture}/estimaciones', [FiscalEstimateController::class, 'store'])->whereNumber('capture')->name('estimates.store');
             Route::get('/{capture}/paso/{step}', [FiscalCaptureController::class, 'edit'])->whereNumber(['capture', 'step'])->name('edit');
             Route::post('/{capture}/paso/{step}', [FiscalCaptureController::class, 'update'])->whereNumber(['capture', 'step'])->name('update');
         });
+        Route::get('/estimaciones/{estimate}', [FiscalEstimateController::class, 'show'])->whereNumber('estimate')->name('fiscal-estimates.show');
+        Route::get('/estimaciones/{estimate}/pdf', [FiscalEstimateController::class, 'pdf'])->whereNumber('estimate')->name('fiscal-estimates.pdf');
     });
 });

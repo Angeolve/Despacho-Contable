@@ -17,7 +17,19 @@ use Illuminate\Support\Facades\DB;
 use WBalance\FiscalDemo\Runtime;
 
 putenv('WBALANCE_FISCAL_DEMO_INSTANCE=qa-'.bin2hex(random_bytes(6)));
+$isolatedCache = Runtime::directory().'/cache';
+if (! is_dir($isolatedCache) && ! mkdir($isolatedCache, 0700, true)) {
+    throw new RuntimeException('No se pudo preparar el caché aislado para la prueba.');
+}
+foreach (['packages.php', 'services.php'] as $manifest) {
+    file_put_contents($isolatedCache.'/'.$manifest, '<?php return ["stale" => true];');
+}
 $settings = Runtime::prepare(0);
+foreach (['packages.php', 'services.php'] as $manifest) {
+    if (is_file($isolatedCache.'/'.$manifest)) {
+        throw new RuntimeException('Se conservó un manifiesto de proveedores obsoleto.');
+    }
+}
 putenv('WBALANCE_FISCAL_DEMO_TOKEN='.$settings['token']);
 $app = Runtime::application($settings);
 $app->make(Kernel::class)->bootstrap();

@@ -52,7 +52,13 @@ class SimplifiedFiscalCaptureService
                 foreach (array_diff(array_keys($data), ['_token', 'intent', 'revision', 'review_token']) as $field) {
                     throw ValidationException::withMessages([$field => 'Guarda los cambios y vuelve a revisar antes de finalizar.']);
                 }
-                $this->validator->validate($this->data($capture), true);
+                $values = $this->validator->validate($this->data($capture), true);
+                foreach ($capture->employers as $index => $employer) {
+                    $employer->update($values['employers'][$index]);
+                }
+                foreach ($capture->deductions as $deduction) {
+                    $deduction->update(['amount' => $values['deductions'][$deduction->category]]);
+                }
                 $capture->status = FiscalCapture::READY;
                 $capture->save();
 
@@ -68,12 +74,12 @@ class SimplifiedFiscalCaptureService
             $rows = $values['employers'] ?? [[]];
             $capture->employers()->delete();
             foreach ($rows as $index => $row) {
-                $attributes = array_fill_keys(array_keys(Form::EMPLOYER_FIELDS), null);
+                $attributes = array_fill_keys(array_keys(Form::EMPLOYER_FIELDS), '0.00');
                 $capture->employers()->create([...$attributes, ...$row, 'position' => $index + 1]);
             }
             $capture->deductions()->delete();
             foreach (Form::CATEGORIES as $category => $label) {
-                $capture->deductions()->create(['category' => $category, 'amount' => $values['deductions'][$category] ?? null]);
+                $capture->deductions()->create(['category' => $category, 'amount' => $values['deductions'][$category] ?? '0.00']);
             }
             $capture->employer_count = count($rows);
             $capture->status = FiscalCapture::DRAFT;

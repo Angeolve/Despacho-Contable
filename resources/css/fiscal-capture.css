@@ -97,6 +97,18 @@
 .simple-review-deductions dt { color: var(--client-muted); font-size: 12px; line-height: 1.6; }
 .simple-review-deductions dd { margin-top: 7px; color: var(--client-ink); font-size: 14px; }
 .simple-review-actions { margin-block: 24px; }
+.simple-review-actions form { display: contents; }
+.simple-review-actions a, .simple-review-actions button { min-height: 46px; }
+.fiscal-limits-guide { margin-bottom: 24px; border: 1px solid var(--client-green-line); border-radius: 9px; background: var(--client-green-soft); }
+.fiscal-limits-guide summary { display: flex; justify-content: space-between; align-items: center; gap: 12px; min-height: 48px; padding: 12px 17px; color: var(--client-green); font-size: 13px; font-weight: 600; cursor: pointer; }
+.fiscal-limits-guide summary:focus-visible { outline: 3px solid var(--client-gold); outline-offset: 3px; }
+.fiscal-limits-guide summary::marker { content: ''; }
+.fiscal-limits-guide summary svg { width: 17px; height: 17px; transition: transform .2s ease; }
+.fiscal-limits-guide[open] summary svg { transform: rotate(180deg); }
+.fiscal-limits-guide-body { padding: 0 18px 18px; color: var(--client-ink); font-size: 12px; line-height: 1.75; }
+.fiscal-limits-guide-body p { margin: 10px 0; }
+.fiscal-limits-guide-body ul { margin: 12px 0; padding-left: 20px; list-style: disc; }
+.fiscal-limits-guide-body li { margin-bottom: 8px; }
 @media(max-width:767px) {
     .simple-section .fiscal-fields, .simple-review-deductions { grid-template-columns: minmax(0,1fr); }
     .simple-employer { padding: 16px 12px; }

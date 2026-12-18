@@ -6,7 +6,7 @@
     $sectionIcon = match (request()->route()->getName()) {
         'client.services' => 'services',
         'client.calculator', 'fiscal-captures.index', 'fiscal-captures.create', 'fiscal-captures.edit', 'fiscal-captures.simple.edit', 'fiscal-captures.simple.review' => 'calculator',
-        'client.results' => 'results',
+        'client.results', 'fiscal-estimates.show', 'fiscal-estimates.pdf' => 'results',
         'client.profile' => 'profile',
         default => 'home',
     };

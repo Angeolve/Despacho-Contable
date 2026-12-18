@@ -1,5 +1,7 @@
 # Demostración local — formulario simplificado del Sprint 2
 
+> **Actualización de la Etapa 3C:** la demostración ya permite generar estimaciones, ver resultados y descargar un PDF. Los vacíos monetarios se usan como cero y los formatos con comas se normalizan; las reglas de colegiaturas y donativos siguen pendientes de aprobación. Este documento conserva el registro del Sprint 2; para el recorrido y los comandos actuales, consulta [los ajustes finales de 3C](etapa-3c-ajustes-finales.md).
+
 El alcance final, los requisitos y el estado de MySQL están consolidados en el [informe para revisión de cierre del Sprint 2](cierre-sprint-2.md). La [guía de evidencias para residencia](evidencias-residencia-sprint-2.md) distingue imágenes actuales, antecedentes y capturas pendientes.
 
 La versión actual utiliza una sola pantalla de Ingresos del ejercicio y Deducciones personales, seguida de una revisión breve. Las nuevas capturas tienen cuatro importes por patrón y ocho categorías de deducciones. No hay preguntas laborales ni datos condicionales adicionales.

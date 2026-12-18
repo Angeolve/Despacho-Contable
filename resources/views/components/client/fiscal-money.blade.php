@@ -4,7 +4,7 @@
     <label for="{{ $fieldId }}">{{ $label }}</label>
     <div class="fiscal-money-control">
         <span aria-hidden="true">$</span>
-        <input id="{{ $fieldId }}" name="{{ preg_replace('/\.([^\.]+)/', '[$1]', $name) }}" type="text" inputmode="decimal"
+        <input id="{{ $fieldId }}" name="{{ preg_replace('/\.([^\.]+)/', '[$1]', $name) }}" type="text" inputmode="decimal" data-fiscal-money
             value="{{ \App\Support\FiscalCaptureForm::display($value) }}" autocomplete="off"
             aria-describedby="{{ $fieldId }}-help" @if ($errors->has($name)) aria-invalid="true" @endif {{ $attributes }}>
     </div>

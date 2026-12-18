@@ -4,7 +4,7 @@
     <a href="{{ route('fiscal-captures.create') }}" class="client-button client-button-primary">Nueva captura</a>
     <div class="fiscal-saved-list">
         @forelse ($captures as $capture)
-            <a href="{{ $capture->form_version === 2 ? route('fiscal-captures.simple.edit', $capture->id) : route('fiscal-captures.edit', [$capture->id, 1]) }}"><span>Ejercicio {{ $capture->fiscal_year }}</span><strong>{{ $capture->status === 'ready' ? 'Lista' : 'Borrador' }}</strong>@if ($capture->form_version !== 2)<span>Captura anterior</span>@endif<span>Actualizada {{ $capture->updated_at->format('d/m/Y H:i') }}</span><x-client.icon name="arrow" /></a>
+            <a href="{{ $capture->form_version === 2 ? route($capture->status === 'ready' ? 'fiscal-captures.simple.review' : 'fiscal-captures.simple.edit', $capture->id) : route('fiscal-captures.edit', [$capture->id, 1]) }}"><span>Ejercicio {{ $capture->fiscal_year }}</span><strong>{{ $capture->status === 'ready' ? 'Lista para estimar' : 'Borrador' }}</strong>@if ($capture->form_version !== 2)<span>Captura anterior</span>@endif<span>Actualizada {{ $capture->updated_at->format('d/m/Y H:i') }}</span><x-client.icon name="arrow" /></a>
         @empty
             <p>Aún no tienes capturas guardadas.</p>
         @endforelse

@@ -42,6 +42,14 @@ final class Runtime
                 throw new RuntimeException('No se pudo crear el directorio temporal de demostración.');
             }
         }
+        // Rebuild only the isolated provider manifests after Composer changes; stale
+        // manifests omit newly discovered packages such as the PDF renderer.
+        foreach (['packages.php', 'services.php'] as $manifest) {
+            $path = self::directory().'/cache/'.$manifest;
+            if (is_file($path) && ! unlink($path)) {
+                throw new RuntimeException('No se pudo actualizar el caché de proveedores de la demostración.');
+            }
+        }
         $file = self::directory().'/runtime.json';
         $settings = is_file($file) ? json_decode(file_get_contents($file), true, flags: JSON_THROW_ON_ERROR) : [
             'project' => self::root(), 'key' => 'base64:'.base64_encode(random_bytes(32)),
@@ -85,7 +93,6 @@ final class Runtime
             ->withMiddleware(function (Middleware $middleware): void {
                 $middleware->alias(['role' => EnsureRole::class]);
                 $middleware->redirectGuestsTo(fn () => route('login'));
-                $middleware->appendToGroup('web', Notice::class);
             })
             ->withExceptions(function (Exceptions $exceptions): void {
                 $exceptions->dontFlash(['*']);
@@ -184,6 +191,16 @@ final class Runtime
             DB::transaction(function (): void {
                 self::assertDatabase();
                 (require self::root().'/database/migrations/2026_11_03_000001_add_simplified_fiscal_capture_fields.php')->up();
+            });
+        }
+        if (! DB::getSchemaBuilder()->hasTable('fiscal_estimates')) {
+            self::assertDatabase();
+            $backup = self::directory().'/before-estimates-'.gmdate('Ymd-His').'-'.bin2hex(random_bytes(4)).'.sqlite';
+            $pdo = DB::connection()->getPdo();
+            $pdo->exec('VACUUM INTO '.$pdo->quote($backup));
+            DB::transaction(function (): void {
+                self::assertDatabase();
+                (require self::root().'/database/migrations/2026_12_14_000001_create_fiscal_estimates_table.php')->up();
             });
         }
     }

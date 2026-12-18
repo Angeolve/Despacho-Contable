@@ -69,4 +69,9 @@ class FiscalCapture extends Model
     {
         return $this->hasMany(FiscalDeduction::class);
     }
+
+    public function estimates(): HasMany
+    {
+        return $this->hasMany(FiscalEstimate::class);
+    }
 }

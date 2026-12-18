@@ -32,11 +32,11 @@ class SimplifiedFiscalForm
     public const DEDUCTION_HELP = [
         'medical' => 'Gastos médicos, dentales y hospitalarios respaldados por tus comprobantes.',
         'funeral' => 'Importe de los servicios funerarios correspondientes al ejercicio.',
-        'donations' => 'Donativos respaldados por tus comprobantes.',
+        'donations' => 'Importe fiscalmente deducible de donativos a instituciones autorizadas, sujeto a los límites aplicables',
         'mortgage_interest' => 'Intereses reales de tu constancia; no el total de las mensualidades del crédito.',
         'retirement' => 'Aportaciones complementarias de retiro respaldadas por tu constancia.',
         'medical_insurance' => 'Primas pagadas de seguros de gastos médicos.',
-        'tuition' => 'Importe anual pagado por colegiaturas.',
+        'tuition' => 'Suma de colegiaturas fiscalmente deducibles, respetando los límites por alumno y nivel educativo',
         'school_transport' => 'Importe de transporte escolar obligatorio, separado de colegiaturas.',
     ];
 

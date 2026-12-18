@@ -98,17 +98,18 @@ class SimplifiedFiscalCaptureTest extends TestCase
         $this->assertStringNotContainsString('localStorage', file_get_contents(resource_path('js/fiscal-simple.js')));
     }
 
-    public function test_empty_draft_reloads_as_null_and_does_not_finalize(): void
+    public function test_empty_draft_saves_zero_amounts_and_cannot_finalize_without_income(): void
     {
         $this->client();
         $capture = $this->createCapture();
         $this->assertSame(2, $capture->form_version);
         $this->assertSame('draft', $capture->status);
-        $this->assertNull($capture->employers->first()->annual_gross_income);
-        $this->assertTrue($capture->deductions->every(fn ($row) => $row->amount === null));
+        $this->assertSame('0.00', $capture->employers->first()->annual_gross_income);
+        $this->assertTrue($capture->deductions->every(fn ($row) => $row->amount === '0.00'));
         $this->get(route('fiscal-captures.simple.edit', $capture->id))->assertOk()->assertSessionMissing('_old_input');
         $this->get(route('fiscal-captures.index'))->assertOk()->assertSee(route('fiscal-captures.simple.edit', $capture->id), false);
-        $this->finalize($capture)->assertStatus(422)->assertSee('Completa este importe');
+        $this->get(route('fiscal-captures.simple.review', $capture->id))->assertOk()->assertSee('$0.00 MXN');
+        $this->finalize($capture)->assertStatus(422)->assertSee('ingresos anuales positivos');
         $this->assertSame('draft', $capture->fresh()->status);
     }
 
@@ -117,7 +118,7 @@ class SimplifiedFiscalCaptureTest extends TestCase
         $this->client();
         $capture = $this->createCapture($this->completeData());
         $before = $capture->employers->map->getAttributes()->all();
-        $this->get(route('fiscal-captures.simple.review', $capture->id))->assertOk()->assertSee('Revisa tu captura')->assertSee('350000.25')->assertSee('No se ha realizado ningún cálculo.');
+        $this->get(route('fiscal-captures.simple.review', $capture->id))->assertOk()->assertSee('Revisa tu captura')->assertSee('350,000.25')->assertSee('Los campos dejados vacíos');
         $this->finalize($capture)->assertRedirect(route('fiscal-captures.simple.review', $capture->id));
         $capture->refresh()->load(['employers', 'deductions']);
         $this->assertSame('ready', $capture->status);
@@ -153,7 +154,7 @@ class SimplifiedFiscalCaptureTest extends TestCase
 
     public static function invalidMoney(): array
     {
-        return [['-1'], ['1.001'], ['1,000'], ['1e3'], ['NaN'], ['1000000000000.00'], [['100']], ['<script>bad</script>']];
+        return [['-1'], ['1.001'], ['3,40'], ['3.400,50'], ['1e3'], ['NaN'], ['1000000000000.00'], [['100']], ['<script>bad</script>']];
     }
 
     #[DataProvider('invalidMoney')]
@@ -172,23 +173,28 @@ class SimplifiedFiscalCaptureTest extends TestCase
         $this->assertDatabaseCount('fiscal_captures', 0);
     }
 
-    public function test_all_four_income_fields_and_all_eight_categories_must_be_answered_to_finalize(): void
+    public function test_blank_amounts_become_zero_while_benefits_must_fit_gross_income(): void
     {
         $this->client();
         $capture = $this->createCapture($this->completeData());
-        foreach (array_keys(Form::EMPLOYER_FIELDS) as $field) {
+        $data = $this->completeData();
+        $data['employers'][0]['annual_gross_income'] = null;
+        $this->updateCapture($capture, $data)->assertStatus(422)->assertSee('ya están incluidos');
+        foreach (['isr_withheld', 'annual_bonus', 'vacation_premium'] as $field) {
             $data = $this->completeData();
             $data['employers'][0][$field] = null;
             $this->updateCapture($capture, $data)->assertRedirect();
-            $this->finalize($capture)->assertStatus(422);
+            $this->finalize($capture)->assertRedirect();
+            $this->assertSame('0.00', $capture->employers()->orderBy('position')->first()->$field);
         }
         foreach (array_keys(Form::CATEGORIES) as $category) {
             $data = $this->completeData();
             $data['deductions'][$category] = null;
             $this->updateCapture($capture, $data)->assertRedirect();
-            $this->finalize($capture)->assertStatus(422);
+            $this->finalize($capture)->assertRedirect();
+            $this->assertSame('0.00', $capture->deductions()->where('category', $category)->sole()->amount);
         }
-        $this->assertSame('draft', $capture->fresh()->status);
+        $this->assertSame('ready', $capture->fresh()->status);
     }
 
     public function test_explicit_zero_is_preserved_and_complete_zero_deductions_can_finalize(): void
@@ -199,7 +205,7 @@ class SimplifiedFiscalCaptureTest extends TestCase
             'deductions' => array_fill_keys(array_keys(Form::CATEGORIES), '0'),
         ];
         $capture = $this->createCapture($data);
-        $this->finalize($capture)->assertRedirect();
+        $this->finalize($capture)->assertStatus(422)->assertSee('ingresos anuales positivos');
         $this->assertSame('0.00', $capture->employers()->first()->annual_gross_income);
         $this->assertTrue($capture->deductions()->get()->every(fn ($row) => $row->amount === '0.00'));
     }

@@ -87,7 +87,7 @@ try {
     const review = first + '/revision';
     response = await save(review, {}, 'finalize');
     assert.equal(response.status, 422);
-    assert.match(response.html, /Completa este importe/);
+    assert.match(response.html, /ingresos anuales positivos/);
     const sqlite = output.match(/SQLite: (.+)\r?\n/)[1].trim();
     function query(sql) {
         const code = '$db = new PDO("sqlite:".$argv[1]); echo json_encode($db->query($argv[2])->fetchAll(PDO::FETCH_ASSOC), JSON_THROW_ON_ERROR);';
@@ -95,9 +95,9 @@ try {
         assert.equal(checked.status, 0, checked.stderr);
         return JSON.parse(checked.stdout);
     }
-    assert.equal(query('SELECT annual_gross_income FROM fiscal_employers')[0].annual_gross_income, null);
+    assert.equal(Number(query('SELECT annual_gross_income FROM fiscal_employers')[0].annual_gross_income), 0);
     assert.equal(query('SELECT status FROM fiscal_captures')[0].status, 'draft');
-    passed('Empty drafts persist as NULL and incomplete finalization is rejected');
+    passed('Empty amounts persist as zero but a capture without income cannot finalize');
     const fields = {
         'employers[0][annual_gross_income]': '350000.25', 'employers[0][isr_withheld]': '45000',
         'employers[0][annual_bonus]': '20000', 'employers[0][vacation_premium]': '5000',
@@ -105,9 +105,10 @@ try {
         'employers[1][annual_bonus]': '0', 'employers[1][vacation_premium]': '0',
     };
     const categories = ['medical', 'funeral', 'donations', 'mortgage_interest', 'retirement', 'medical_insurance', 'tuition', 'school_transport'];
-    for (const category of categories) fields['deductions[' + category + ']'] = category === 'medical' ? '18000' : '0';
+    for (const category of categories) fields['deductions[' + category + ']'] =
+        category === 'medical' ? '18000' : category === 'donations' ? '1500.25' : category === 'tuition' ? '32800' : '0';
     const beforeInvalid = JSON.stringify(query('SELECT * FROM fiscal_employers'));
-    for (const invalid of ['-1', '1.001', '1e3', '1,000.00']) {
+    for (const invalid of ['-1', '1.001', '1e3', '3,40', '3.400,50']) {
         response = await save(edit, { ...fields, 'employers[0][annual_bonus]': invalid }, 'draft');
         assert.equal(response.status, 422);
     }
@@ -141,11 +142,86 @@ try {
     assert.equal((await request('/login', { _token: hidden(page.html, '_token') })).status, 302);
     assert.match((await request('/capturas')).html, new RegExp(first.replaceAll('/', '\\/')));
     passed('Corrections return ready to draft and saved captures survive logout/login');
+    page = await request(review);
+    assert.match(page.html, /Generar estimación preliminar/);
+    const generated = await request(first + '/estimaciones', { _token: hidden(page.html, '_token') });
+    assert.equal(generated.status, 302);
+    const resultPath = new URL(generated.location).pathname;
+    const stored = JSON.parse(query('SELECT result_snapshot FROM fiscal_estimates')[0].result_snapshot);
+    assert.equal(stored.income.gross, '470000.25');
+    assert.equal(stored.income.taxable_scenario, '464908.95');
+    assert.equal(stored.deductions.categories.donations.considered, '1500.25');
+    assert.equal(stored.deductions.categories.tuition.considered, '32800.00');
+    assert.equal(stored.deductions.general_considered, '20500.75');
+    assert.equal(stored.deductions.considered_scenario, '53300.75');
+    assert.equal(stored.deductions.pending_review_total, '0.00');
+    assert.equal(query('SELECT calculation_version FROM fiscal_estimates')[0].calculation_version, '2025.2-provisional');
+    const amountShown = Number(stored.balance.scenario_amount).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+    const resultPage = await request(resultPath);
+    assert.equal(resultPage.status, 200);
+    assert.match(resultPage.html, new RegExp(amountShown.replace('.', '\\.')));
+    assert.match(resultPage.html, /class="is-applied" aria-current="true"/);
+    assert.equal((resultPage.html.match(/<tr[^>]*><td>\$[\d,]+\.\d{2}<\/td><td>/g) || []).length, 11);
+    const repeated = await request(first + '/estimaciones', { _token: hidden(page.html, '_token') });
+    assert.equal(new URL(repeated.location).pathname, resultPath);
+    assert.equal(query('SELECT id FROM fiscal_estimates').length, 1);
+    const pdfResponse = await fetch(new URL(resultPath + '/pdf', origin), { headers: { Cookie: [...jar].map(([key, value]) => `${key}=${value}`).join('; ') } });
+    assert.equal(pdfResponse.status, 200);
+    assert.match(pdfResponse.headers.get('content-type'), /application\/pdf/);
+    const pdfBytes = Buffer.from(await pdfResponse.arrayBuffer());
+    assert.equal(pdfBytes.subarray(0, 5).toString(), '%PDF-');
+    await mkdir(artifacts, { recursive: true });
+    await writeFile(path.join(artifacts, 'estimate.pdf'), pdfBytes);
+    assert.equal((await request('/storage/app/private/previews/fiscal-simple/estimate.pdf')).status, 403);
+    passed('Live calculation with donations and tuition, stored tariff, idempotent result and private PDF download');
+    const changed = await save('/capturas/nueva', { ...fields, 'employers[0][annual_gross_income]': '450000.25' });
+    assert.equal(changed.status, 302);
+    const changedReview = new URL(changed.location).pathname;
+    assert.equal((await save(changedReview, {}, 'finalize')).status, 302);
+    const changedPage = await request(changedReview);
+    const changedGenerated = await request(changedReview.replace(/\/revision$/, '') + '/estimaciones', { _token: hidden(changedPage.html, '_token') });
+    assert.equal(changedGenerated.status, 302);
+    assert.notEqual(new URL(changedGenerated.location).pathname, resultPath);
+    assert.equal(query('SELECT id FROM fiscal_estimates').length, 2);
+    assert.equal(JSON.parse(query('SELECT result_snapshot FROM fiscal_estimates ORDER BY id DESC')[0].result_snapshot).income.gross, '570000.25');
+    passed('Changed capture amounts produce a different persisted estimate');
+    const favorable = await save('/capturas/nueva', {
+        ...fields,
+        'employers[0][isr_withheld]': '100000.00',
+    });
+    assert.equal(favorable.status, 302);
+    const favorReview = new URL(favorable.location).pathname;
+    assert.equal((await save(favorReview, {}, 'finalize')).status, 302);
+    const favorPage = await request(favorReview);
+    const favorGenerated = await request(favorReview.replace(/\/revision$/, '') + '/estimaciones', { _token: hidden(favorPage.html, '_token') });
+    assert.equal(favorGenerated.status, 302);
+    const favorPath = new URL(favorGenerated.location).pathname;
+    assert.equal(JSON.parse(query('SELECT result_snapshot FROM fiscal_estimates ORDER BY id DESC')[0].result_snapshot).balance.scenario_kind, 'favor');
+    passed('A higher withholding amount produces a favorable scenario without changing the earlier snapshots');
+    const highFields = { ...fields, 'employers[0][annual_gross_income]': '8,000,000.99' };
+    for (const category of categories) highFields['deductions[' + category + ']'] = '1,000.25';
+    const high = await save('/capturas/nueva', highFields);
+    assert.equal(high.status, 302);
+    const highReview = new URL(high.location).pathname;
+    assert.equal((await save(highReview, {}, 'finalize')).status, 302);
+    const highReviewPage = await request(highReview);
+    const highGenerated = await request(highReview.replace(/\/revision$/, '') + '/estimaciones', { _token: hidden(highReviewPage.html, '_token') });
+    assert.equal(highGenerated.status, 302);
+    const highPath = new URL(highGenerated.location).pathname;
+    const highResult = JSON.parse(query('SELECT result_snapshot FROM fiscal_estimates ORDER BY id DESC')[0].result_snapshot);
+    assert.equal(highResult.income.gross, '8120000.99');
+    for (const category of categories) assert.equal(highResult.deductions.categories[category].considered, '1000.25');
+    const highPdfResponse = await fetch(new URL(highPath + '/pdf', origin), { headers: { Cookie: [...jar].map(([key, value]) => `${key}=${value}`).join('; ') } });
+    assert.equal(highPdfResponse.status, 200);
+    const highPdf = Buffer.from(await highPdfResponse.arrayBuffer());
+    assert.equal(highPdf.subarray(0, 5).toString(), '%PDF-');
+    await writeFile(path.join(artifacts, 'high-amount.pdf'), highPdf);
+    passed('High-value PDF with all eight positive deduction categories and exact snapshot totals');
     if (process.argv.includes('--chrome')) {
         const chromePath = process.env.FISCAL_DEMO_CHROME || 'C:/Program Files/Google/Chrome/Application/chrome.exe';
         const profile = path.join(temporary, 'chrome');
         await mkdir(profile, { recursive: true });
-        chrome = spawn(chromePath, ['--headless=new', '--remote-debugging-port=0', `--user-data-dir=${profile}`, '--no-first-run', '--disable-background-networking', '--disable-extensions', '--disable-sync', '--no-default-browser-check', 'about:blank'], { windowsHide: true, stdio: 'ignore' });
+        chrome = spawn(chromePath, ['--headless=new', '--no-sandbox', '--disable-gpu', '--disable-dev-shm-usage', '--remote-allow-origins=*', '--remote-debugging-port=0', `--user-data-dir=${profile}`, '--no-first-run', '--disable-background-networking', '--disable-extensions', '--disable-sync', '--no-default-browser-check', 'about:blank'], { windowsHide: true, stdio: 'ignore' });
         let debugPort;
         for (let attempt = 0; attempt < 100; attempt++) {
             try { debugPort = (await readFile(path.join(profile, 'DevToolsActivePort'), 'utf8')).split('\n')[0]; break; } catch { await delay(100); }
@@ -169,7 +245,7 @@ try {
         };
         const cdp = (method, params = {}) => new Promise((resolve, reject) => {
             const id = ++nextId;
-            const timer = setTimeout(() => { pending.delete(id); reject(Error('Timeout: ' + method)); }, 15000);
+            const timer = setTimeout(() => { pending.delete(id); reject(Error('Timeout: ' + method)); }, 30000);
             pending.set(id, { resolve, reject, timer }); socket.send(JSON.stringify({ id, method, params }));
         });
         const evaluate = async expression => {
@@ -202,14 +278,29 @@ try {
             const a = luminance(styles.color), b = luminance(styles.backgroundColor);
             return (Math.max(a, b) + .05) / (Math.min(a, b) + .05);
         })()`);
+        const screenshot = async filename => {
+            const metrics = await cdp('Page.getLayoutMetrics'), size = metrics.cssContentSize || metrics.contentSize;
+            const shot = await cdp('Page.captureScreenshot', { format: 'png', captureBeyondViewport: true,
+                clip: { x: 0, y: 0, width: Math.ceil(size.width), height: Math.ceil(size.height), scale: 1 } });
+            await writeFile(path.join(artifacts, filename), Buffer.from(shot.data, 'base64'));
+        };
         await cdp('Page.enable'); await cdp('Runtime.enable'); await cdp('Network.enable');
         await cdp('Emulation.setDeviceMetricsOverride', { width: 1440, height: 1000, deviceScaleFactor: 1, mobile: false });
         await go('/login');
         await evaluate("document.querySelector('button[type=submit]').click()");
         await until("location.pathname === '/capturas' && document.readyState === 'complete'");
         await go('/capturas/nueva');
+        assert.equal(await evaluate("document.querySelector('.fiscal-limits-guide').open"), false);
+        await evaluate("document.querySelector('.fiscal-limits-guide summary').click()");
+        assert.equal(await evaluate("document.querySelector('.fiscal-limits-guide').open"), true);
+        await mkdir(artifacts, { recursive: true });
+        await screenshot('guide-1440.png');
+        await evaluate("document.querySelector('.fiscal-limits-guide summary').click()");
         assert.equal(await evaluate("document.querySelectorAll('[data-simple-employer]').length"), 1);
         assert.equal(await evaluate("[...document.querySelectorAll('.simple-fiscal-form input:not([type=hidden])')].every(input => input.value === '')"), true);
+        await evaluate("const field = document.querySelector('[data-employer-field]'); field.value = ' $ 3,400.5 '; field.dispatchEvent(new FocusEvent('focusout', { bubbles: true }));");
+        assert.equal(await evaluate("document.querySelector('[data-employer-field]').value"), '3,400.50');
+        await evaluate("document.querySelector('[data-employer-field]').value = ''");
         await evaluate("document.querySelector('[data-add-employer]').click()");
         assert.equal(await evaluate("document.querySelectorAll('[data-simple-employer]').length"), 2);
         await evaluate("document.querySelectorAll('[data-simple-employer]')[1].querySelector('input').value = '0'; document.querySelector('[data-remove-employer]').click()");
@@ -270,12 +361,42 @@ try {
                     await writeFile(path.join(artifacts, view + '-' + width + '.png'), Buffer.from(shot.data, 'base64'));
                 }
             }
+            await go(resultPath);
+            assert.equal(await evaluate('document.documentElement.scrollWidth <= innerWidth'), true, 'Overflow ' + width + '/result');
+            assert.equal(await evaluate("document.querySelectorAll('.estimate-tax-table tbody tr').length"), 11);
+            assert.equal(await evaluate("document.querySelectorAll('.estimate-tax-table tbody tr.is-applied').length"), 1);
+            assert.equal(await evaluate("document.querySelector('.estimate-upcoming button').disabled"), true);
+            assert.equal(await evaluate("document.querySelector('a[href$=\"/pdf\"]') !== null"), true);
+            if (width <= 430) {
+                assert.equal(await evaluate("document.querySelector('.estimate-table-scroll').scrollWidth > document.querySelector('.estimate-table-scroll').clientWidth"), true);
+                await evaluate("document.querySelector('.estimate-table-scroll').scrollLeft = 100");
+                assert.equal(await evaluate("document.querySelector('.estimate-table-scroll').scrollLeft > 0"), true);
+            }
+            if ([390, 1440].includes(width)) {
+                const metrics = await cdp('Page.getLayoutMetrics'), size = metrics.cssContentSize || metrics.contentSize;
+                const shot = await cdp('Page.captureScreenshot', { format: 'png', captureBeyondViewport: true, clip: { x: 0, y: 0, width: Math.ceil(size.width), height: Math.ceil(size.height), scale: 1 } });
+                await writeFile(path.join(artifacts, 'result-' + width + '.png'), Buffer.from(shot.data, 'base64'));
+            }
+            await go('/cliente/resultados');
+            assert.equal(await evaluate('document.documentElement.scrollWidth <= innerWidth'), true, 'Overflow ' + width + '/history');
+            assert.equal(await evaluate("document.querySelectorAll('a[href*=\"/estimaciones/\"]').length >= 4"), true);
         }
         assert.equal(savedData(), beforeNavigation);
+        await cdp('Emulation.setDeviceMetricsOverride', { width: 1440, height: 1000, deviceScaleFactor: 1, mobile: false });
+        await go('/cliente/resultados');
+        await screenshot('history-1440.png');
+        await go(favorPath);
+        assert.equal(await evaluate("document.querySelector('.estimate-hero-favor') !== null"), true);
+        await screenshot('result-favor-1440.png');
+        await go(resultPath);
+        assert.equal(await evaluate("document.querySelector('.estimate-hero-cargo') !== null"), true);
+        await evaluate("document.querySelector('.estimate-tax-table').scrollIntoView()");
+        const tariffShot = await cdp('Page.captureScreenshot', { format: 'png' });
+        await writeFile(path.join(artifacts, 'tariff-1440.png'), Buffer.from(tariffShot.data, 'base64'));
         assert.deepEqual(failures, []);
         assert.equal(await evaluate('localStorage.length + sessionStorage.length'), 0);
-        passed('Chrome: form/review at six widths, responsive columns, fixed bar, Enter/Escape/focus and unchanged stored data');
-        passed('Four screenshots, empty browser storage and no unexpected JS/resource failures');
+        passed('Chrome: form/review/result/history at six widths, horizontal tariff scroll, fixed bar and keyboard access');
+        passed('Form, guide, review, cargo/favor, tariff and history screenshots; private PDF and no unexpected JS/resource failures');
         await cdp('Browser.close').catch(() => {});
     }
     for (let i = 0; i < protectedPaths.length; i++) assert.deepEqual(await readFile(path.join(root, protectedPaths[i])), before[i]);
