@@ -1,16 +1,16 @@
 <?php
 
+use App\Http\Controllers\Admin\ServiceCatalogController;
 use App\Http\Controllers\Auth\AuthenticatedSessionController;
 use App\Http\Controllers\Auth\EmailVerificationController;
 use App\Http\Controllers\Auth\NewPasswordController;
 use App\Http\Controllers\Auth\PasswordResetLinkController;
 use App\Http\Controllers\Auth\RegisteredClientController;
+use App\Http\Controllers\LandingController;
 use App\Models\Role;
 use Illuminate\Support\Facades\Route;
 
-Route::get('/', function () {
-    return view('welcome');
-});
+Route::get('/', LandingController::class)->name('landing');
 
 Route::middleware('guest')->group(function () {
     Route::view('/login', 'auth.login')->name('login');
@@ -70,6 +70,31 @@ Route::middleware(['auth', 'auth.session', 'cache.headers:no_store;private'])->g
             ])->name('client.results');
         }
     });
-    Route::view('/administrador', 'auth.private-home', ['title' => 'Espacio de administrador'])
-        ->middleware(['verified', 'role:'.Role::ADMINISTRADOR])->name('admin.home');
+    Route::middleware(['verified', 'role:'.Role::ADMINISTRADOR])->prefix('administrador')->name('admin.')->group(function () {
+        Route::view('/', 'admin.home')->name('home');
+        Route::get('/servicios', [ServiceCatalogController::class, 'index'])->name('services');
+        Route::get('/servicios/crear', [ServiceCatalogController::class, 'create'])->name('services.create');
+        Route::post('/servicios', [ServiceCatalogController::class, 'store'])->name('services.store');
+        Route::get('/servicios/{service}', [ServiceCatalogController::class, 'show'])->whereNumber('service')->name('services.show');
+        Route::get('/servicios/{service}/editar', [ServiceCatalogController::class, 'edit'])->whereNumber('service')->name('services.edit');
+        Route::put('/servicios/{service}', [ServiceCatalogController::class, 'update'])->whereNumber('service')->name('services.update');
+        Route::patch('/servicios/{service}/estado', [ServiceCatalogController::class, 'state'])->whereNumber('service')->name('services.state');
+        Route::view('/contrataciones', 'admin.coming-soon', [
+            'title' => 'Contrataciones', 'icon' => 'contracts',
+            'description' => 'Aquí podrás consultar y gestionar contrataciones cuando se implemente ese proceso.',
+        ])->name('contracts');
+        Route::view('/pagos', 'admin.coming-soon', [
+            'title' => 'Pagos', 'icon' => 'payments',
+            'description' => 'La consulta y confirmación de pagos estarán disponibles en una etapa posterior.',
+        ])->name('payments');
+        Route::view('/clientes', 'admin.coming-soon', [
+            'title' => 'Clientes', 'icon' => 'customers',
+            'description' => 'El listado y la atención de clientes se incorporarán más adelante.',
+        ])->name('customers');
+        Route::view('/solicitudes-validacion', 'admin.coming-soon', [
+            'title' => 'Solicitudes de validación', 'icon' => 'requests',
+            'description' => 'Las solicitudes de revisión profesional estarán disponibles en una etapa posterior.',
+        ])->name('validation-requests');
+        Route::view('/perfil', 'admin.profile')->name('profile');
+    });
 });

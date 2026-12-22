@@ -222,10 +222,10 @@ class ClientDashboardTest extends TestCase
         }
     }
 
-    public function test_administrator_keeps_the_existing_provisional_screen(): void
+    public function test_administrator_uses_the_new_admin_panel(): void
     {
         $this->actingAs($this->account(Role::ADMINISTRADOR))->get('/administrador')->assertOk()
-            ->assertSee('Espacio de administrador')->assertSee('El panel se desarrollará posteriormente.')
-            ->assertDontSee('data-client-menu', false);
+            ->assertSee('Panel administrativo')->assertSee('data-menu-label="administrador"', false)
+            ->assertDontSee('El panel se desarrollará posteriormente.');
     }
 }

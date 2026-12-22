@@ -75,7 +75,7 @@ html:has(.landing-page) { scroll-behavior: smooth; }
 .landing-service-icon { display: grid; place-items: center; width: 48px; height: 52px; border-radius: 11px; background: linear-gradient(140deg, #790b1c, #96152a); color: #efcf7b; }
 .landing-service-icon svg { width: 31px; height: 31px; }
 .landing-service-body { display: flex; flex-direction: column; min-height: 229px; }
-.landing-service-body h3 { margin: 2px 0 12px; font-family: Georgia, 'Times New Roman', serif; font-size: 18px; font-weight: 500; letter-spacing: -.025em; line-height: 1.25; }
+.landing-service-body h4 { margin: 2px 0 12px; font-family: Georgia, 'Times New Roman', serif; font-size: 18px; font-weight: 500; letter-spacing: -.025em; line-height: 1.25; }
 .landing-service-body > p:not(.landing-service-price) { font-size: 12px; line-height: 1.6; color: #5c514b; }
 .landing-service-price { margin-top: auto; padding-top: 18px; font-family: Georgia, 'Times New Roman', serif; font-size: 22px; line-height: 1; color: var(--landing-red); }
 .landing-service-price span { display: block; margin-top: 6px; font-family: 'Segoe UI', Arial, sans-serif; font-size: 10px; line-height: 1.4; color: #796f65; }
@@ -171,7 +171,7 @@ html:has(.landing-page) { scroll-behavior: smooth; }
     .landing-services-heading { grid-template-columns: 1.1fr 1.2fr .8fr; gap: 24px; }
     .landing-service-card { grid-template-columns: 1fr; gap: 14px; }
     .landing-service-body { min-height: 190px; }
-    .landing-service-body h3 { font-size: 19px; }
+    .landing-service-body h4 { font-size: 19px; }
     .landing-why-content { grid-template-columns: 1fr 1fr; gap: 15px; }
     .landing-why-benefits { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 15px 0; }
     .landing-why-benefits > div:nth-child(2) { border: 0; }
@@ -257,7 +257,7 @@ html:has(.landing-page) { scroll-behavior: smooth; }
     .landing-services-grid { grid-template-columns: 1fr; gap: 15px; }
     .landing-service-card { grid-template-columns: 47px minmax(0, 1fr); gap: 14px; padding: 22px 18px; }
     .landing-service-body { min-height: 180px; }
-    .landing-service-body h3 { font-size: 21px; }
+    .landing-service-body h4 { font-size: 21px; }
     .landing-service-body > p:not(.landing-service-price) { font-size: 12px; }
     .landing-provisional-note { font-size: 10px; }
     .landing-why { display: block; }
@@ -306,6 +306,90 @@ html:has(.landing-page) { scroll-behavior: smooth; }
     .landing-footer nav a { padding-block: 5px; font-size: 11px; }
     .landing-footer-login { justify-content: center; width: 100%; padding-block: 7px; }
     .landing-footer-bottom { flex-direction: column; gap: 10px; padding-block: 20px; font-size: 9px; }
+}
+
+/* Dynamic catalog, Sprint 4C. All selectors remain within the public landing. */
+.landing-catalog-group { margin-top: 44px; }
+.landing-catalog-group:first-of-type { margin-top: 12px; }
+.landing-catalog-group-label { margin: 0 0 9px; color: var(--landing-red); font-size: 10px; font-weight: 700; letter-spacing: .18em; text-transform: uppercase; }
+.landing-catalog-group-heading { display: flex; align-items: end; justify-content: space-between; gap: 25px; margin-bottom: 20px; }
+.landing-catalog-group-heading h3 { margin: 0; color: var(--landing-burgundy); font-family: Georgia, 'Times New Roman', serif; font-size: clamp(27px, 3vw, 36px); font-weight: 400; }
+.landing-catalog-group-heading > p { max-width: 320px; margin: 0; color: #655950; font-size: 12px; line-height: 1.6; }
+.landing-calculator-feature { display: grid; grid-template-columns: minmax(0, 1.6fr) minmax(260px, .75fr); gap: 30px; padding: 35px; border: 1px solid #d5ac58; border-radius: 16px; background: radial-gradient(circle at 100% 0, #145651, transparent 55%), var(--landing-green); color: #f8f5f0; box-shadow: 0 14px 30px #002e2d20; }
+.landing-calculator-icon { display: grid; place-items: center; width: 58px; height: 58px; margin-bottom: 17px; border: 1px solid #d5ac5880; border-radius: 13px; color: var(--landing-gold); }
+.landing-calculator-icon svg { width: 34px; height: 34px; }
+.landing-calculator-copy h3 { margin: 0 0 14px; color: #fff9ec; font-family: Georgia, 'Times New Roman', serif; font-size: clamp(29px, 3vw, 39px); font-weight: 400; line-height: 1.12; }
+.landing-calculator-copy > p { max-width: 680px; margin: 0 0 18px; color: #e4eee9; font-size: 13px; line-height: 1.7; }
+.landing-calculator-benefits { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px 18px; margin: 0 0 18px; padding: 0; list-style: none; }
+.landing-calculator-benefits li { display: flex; align-items: flex-start; gap: 8px; color: #fff8eb; font-size: 12px; line-height: 1.5; }
+.landing-calculator-benefits svg { flex: none; width: 17px; height: 17px; color: var(--landing-gold); }
+.landing-calculator-copy .landing-calculator-exclusion { margin: 0; color: #f1d8aa; font-size: 12px; }
+.landing-calculator-aside { display: flex; flex-direction: column; justify-content: center; min-width: 0; padding: 24px; border: 1px solid #d5ac5850; border-radius: 12px; background: #fffdf9; color: var(--landing-burgundy); }
+.landing-calculator-mode { margin: 0 0 12px; color: #35605a; font-size: 12px; line-height: 1.5; }
+.landing-services-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.landing-services-carousel { min-width: 0; }
+.landing-services-track { display: flex; gap: 18px; overflow-x: auto; overscroll-behavior-inline: contain; scroll-snap-type: x mandatory; scroll-behavior: smooth; scrollbar-width: none; touch-action: pan-x pan-y; }
+.landing-services-track::-webkit-scrollbar { display: none; }
+.landing-services-track > .landing-service-card { flex: 0 0 calc((100% - 36px) / 3); scroll-snap-align: start; }
+.landing-carousel-controls { display: flex; align-items: center; justify-content: center; gap: 19px; margin-top: 22px; }
+.landing-carousel-controls[hidden], .landing-carousel-dots[hidden] { display: none; }
+.landing-carousel-arrow { display: grid; place-items: center; width: 42px; height: 42px; padding: 0; border: 1px solid var(--landing-burgundy); border-radius: 50%; background: #fffdf9; color: var(--landing-burgundy); cursor: pointer; font: inherit; font-size: 22px; line-height: 1; }
+.landing-carousel-arrow:hover:not(:disabled) { background: var(--landing-burgundy); color: #fffdf9; }
+.landing-carousel-arrow:disabled { border-color: #d8d0c5; color: #9d9287; cursor: default; }
+.landing-carousel-position { min-width: 76px; color: var(--landing-burgundy); font-size: 12px; font-weight: 700; text-align: center; }
+.landing-carousel-dots { display: flex; justify-content: center; flex-wrap: wrap; gap: 9px; margin-top: 13px; }
+.landing-carousel-dot { width: 10px; height: 10px; padding: 0; border: 1px solid var(--landing-burgundy); border-radius: 50%; background: transparent; cursor: pointer; }
+.landing-carousel-dot[aria-current="true"] { background: var(--landing-burgundy); }
+.landing-page .landing-services-track:focus-visible, .landing-page .landing-carousel-arrow:focus-visible, .landing-page .landing-carousel-dot:focus-visible { outline: 3px solid var(--landing-gold); outline-offset: 3px; }
+.landing-service-card { display: flex; align-items: stretch; gap: 16px; min-width: 0; padding: 24px; background: #fffdf9; }
+.landing-service-icon { flex: none; width: 48px; height: 48px; }
+.landing-service-icon svg { width: 27px; height: 27px; }
+.landing-service-body { flex: 1; min-width: 0; min-height: 0; }
+.landing-service-body h4 { margin: 0 0 11px; color: var(--landing-burgundy); }
+.landing-service-body .landing-service-description, .landing-package-description { margin: 0 0 12px; color: #514944; font-size: 12px; line-height: 1.65; overflow-wrap: anywhere; }
+.landing-service-mode { margin: 0 0 13px; color: #35605a; font-size: 11px; line-height: 1.5; }
+.landing-price-block { margin-top: auto; padding-top: 10px; }
+.landing-price-block .landing-service-price { margin: 0; padding: 0; color: var(--landing-burgundy); font-size: 21px; line-height: 1.25; overflow-wrap: anywhere; }
+.landing-price-note, .landing-tax-note, .landing-duration { margin: 5px 0 0; color: #76685b; font-size: 11px; line-height: 1.45; }
+.landing-price-note { color: #896114; font-weight: 600; }
+.landing-action-pending { margin-top: 17px; }
+.landing-catalog-action { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 43px; width: 100%; padding: 9px 14px; border: 1px solid var(--landing-burgundy); border-radius: 7px; background: var(--landing-burgundy); color: #fff8ee; font: inherit; font-size: 12px; font-weight: 700; text-align: center; }
+.landing-catalog-action svg { width: 17px; height: 17px; }
+.landing-catalog-action:disabled { border-color: #d2c7bb; background: #e9e2d9; color: #685e54; cursor: not-allowed; }
+.landing-action-pending span { display: block; margin-top: 7px; color: #76685b; font-size: 10px; text-align: center; }
+.landing-catalog-action-quote { margin-top: auto; border-color: var(--landing-green); background: var(--landing-green); }
+.landing-catalog-action-quote:hover { background: #08504b; }
+.landing-packages-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: stretch; gap: 20px; }
+.landing-package-card { display: flex; flex-direction: column; min-width: 0; padding: 29px; border: 1px solid #d8d0c5; border-radius: 14px; background: #fffdf9; }
+.landing-package-basic { border-color: #d5ac58; box-shadow: 0 8px 22px #3d210610; }
+.landing-package-heading { display: flex; align-items: center; gap: 10px; margin-bottom: 14px; color: #765826; font-size: 10px; font-weight: 700; letter-spacing: .14em; text-transform: uppercase; }
+.landing-package-icon { display: grid; place-items: center; width: 38px; height: 38px; border-radius: 9px; background: #f3ead6; color: #735010; }
+.landing-package-icon svg { width: 23px; height: 23px; }
+.landing-package-card .landing-package-name { margin: 0 0 13px; color: var(--landing-burgundy); font-family: Georgia, 'Times New Roman', serif; font-size: 28px; font-weight: 400; }
+.landing-package-card h5 { margin: 23px 0 11px; color: var(--landing-burgundy); font-size: 13px; }
+.landing-package-included { display: grid; gap: 9px; margin: 0 0 22px; padding: 0; list-style: none; }
+.landing-package-included li { display: flex; align-items: flex-start; gap: 9px; color: #433b36; font-size: 12px; line-height: 1.5; }
+.landing-package-included svg { flex: none; width: 18px; height: 18px; color: var(--landing-green); }
+.landing-package-card > .landing-action-pending { margin-top: auto; }
+.landing-professional-note { margin: 22px 0 0; padding: 14px 17px; border-left: 3px solid var(--landing-gold); background: #fff9e9; color: #51463b; font-size: 12px; line-height: 1.6; }
+.landing-provisional-note { margin-top: 14px; }
+.landing-page .landing-catalog-action:focus-visible { outline: 3px solid var(--landing-gold); outline-offset: 3px; }
+@media (max-width: 1023px) {
+    .landing-calculator-feature { grid-template-columns: minmax(0, 1fr); }
+    .landing-services-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .landing-services-track > .landing-service-card { flex-basis: calc((100% - 18px) / 2); }
+}
+@media (max-width: 639px) {
+    .landing-catalog-group { margin-top: 36px; }
+    .landing-catalog-group-heading { display: block; }
+    .landing-catalog-group-heading > p { margin-top: 10px; }
+    .landing-calculator-feature { padding: 23px 20px; gap: 22px; }
+    .landing-calculator-benefits { grid-template-columns: 1fr; }
+    .landing-calculator-aside { padding: 20px; }
+    .landing-services-grid, .landing-packages-grid { grid-template-columns: minmax(0, 1fr); }
+    .landing-services-track > .landing-service-card { flex-basis: 100%; }
+    .landing-service-card { gap: 13px; padding: 20px; }
+    .landing-package-card { padding: 23px 20px; }
 }
 @media (prefers-reduced-motion: reduce) {
     html:has(.landing-page) { scroll-behavior: auto; }

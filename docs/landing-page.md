@@ -1,5 +1,7 @@
 # Landing pública de W&A Balance
 
+> **Estado actual:** el catálogo está conectado a `services` desde la Etapa 4C. La descripción original del catálogo estático que sigue en este documento corresponde a su implementación inicial; el funcionamiento vigente, pruebas y evidencias se encuentran en [Etapa 4C](etapa-4c-catalogo-publico.md).
+
 La landing se implementó en la ruta pública `/` del proyecto Laravel existente, tomando como referencia la composición visual proporcionada. El trabajo es local en Laragon; no se creó ni publicó un sitio alojado externo.
 
 ## Secciones

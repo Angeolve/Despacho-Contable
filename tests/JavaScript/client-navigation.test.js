@@ -3,7 +3,7 @@ import test from 'node:test';
 
 let fixtureId = 0;
 
-async function navigation(t, present = true, accountPresent = present) {
+async function navigation(t, present = true, accountPresent = present, menuLabel = undefined) {
     const previousDocument = Object.getOwnPropertyDescriptor(globalThis, 'document');
     const previousWindow = Object.getOwnPropertyDescriptor(globalThis, 'window');
     const disclosure = () => {
@@ -21,6 +21,7 @@ async function navigation(t, present = true, accountPresent = present) {
         return { menu, summary, attributes };
     };
     const mobile = disclosure();
+    mobile.menu.dataset = { menuLabel };
     const account = disclosure();
     const document = new EventTarget();
     document.querySelector = (selector) => selector === '[data-client-menu]'
@@ -47,6 +48,14 @@ test('client menu: opening and closing keep accessible state in sync', async (t)
     menu.open = false;
     assert.equal(attributes.get('aria-expanded'), 'false');
     assert.equal(attributes.get('aria-label'), 'Abrir menú del cliente');
+});
+
+test('admin menu: uses the configured accessible label', async (t) => {
+    const { menu, attributes } = await navigation(t, true, true, 'administrador');
+    menu.open = true;
+    assert.equal(attributes.get('aria-label'), 'Cerrar menú del administrador');
+    menu.open = false;
+    assert.equal(attributes.get('aria-label'), 'Abrir menú del administrador');
 });
 
 test('client menu: Escape closes it and returns keyboard focus to the summary', async (t) => {

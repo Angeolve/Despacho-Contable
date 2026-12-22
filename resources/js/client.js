@@ -7,7 +7,8 @@ for (const menu of menus) {
     const syncState = () => {
         summary.setAttribute('aria-expanded', String(menu.open));
         if (menu === mobileMenu) {
-            summary.setAttribute('aria-label', menu.open ? 'Cerrar menú del cliente' : 'Abrir menú del cliente');
+            const label = menu.dataset?.menuLabel || 'cliente';
+            summary.setAttribute('aria-label', `${menu.open ? 'Cerrar' : 'Abrir'} menú del ${label}`);
         }
     };
     const closeMenu = () => {

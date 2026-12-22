@@ -1,6 +1,5 @@
 @php
     $navigation = ['inicio' => 'Inicio', 'quienes-somos' => '¿Quiénes somos?', 'servicios' => 'Servicios', 'consejos-fiscales' => 'Consejos fiscales', 'contacto' => 'Contacto'];
-    $services = config('landing.services', []);
     $contact = config('landing.contact', []);
     $visitor = request()->user();
     $accountUrl = route($visitor ? \App\Support\AuthenticatedHome::routeName($visitor) : 'login');
@@ -59,7 +58,7 @@
                         </div>
                     </div>
                 </div>
-                <p class="landing-image-note"></p>
+                <p class="landing-image-note">Imagen ilustrativa provisional</p>
             </section>
 
             <section class="landing-benefits" aria-label="Nuestra forma de acompañarte">
@@ -75,17 +74,69 @@
                     <div class="landing-services-heading">
                         <div><p class="landing-section-label">Nuestros servicios <span></span></p><h2 id="services-title">Soluciones para<br><em>tus necesidades</em></h2></div>
                         <p>Ofrecemos soluciones integrales en materia contable, fiscal y jurídica, adaptadas a las necesidades de personas y empresas.</p>
-                        <span class="landing-catalog-label"><span></span> Todos nuestros servicios</span>
+                        <span class="landing-catalog-label"><span></span> Catálogo actualizado</span>
                     </div>
-                    <div class="landing-services-grid">
-                        @forelse ($services as $service)
-                            <x-landing.service-card :service="$service" />
-                        @empty
-                            <p class="landing-catalog-pending">.</p>
-                        @endforelse
-                    </div>
-                    @if (collect($services)->contains(fn ($service) => $service['price_provisional'] ?? false))
-                        <p class="landing-provisional-note"></p>
+                    @if (! $calculator && $individualServices->isEmpty() && $packages->isEmpty())
+                        <p class="landing-catalog-pending" role="status">No hay publicaciones activas en el catálogo por el momento. Vuelve a consultarlo próximamente.</p>
+                    @else
+                        @if ($calculator)
+                            <div class="landing-catalog-group landing-calculator-group">
+                                <p class="landing-catalog-group-label">Herramienta para docentes</p>
+                                <article class="landing-calculator-feature">
+                                    <div class="landing-calculator-copy">
+                                        <span class="landing-calculator-icon"><x-landing.icon name="calculator" /></span>
+                                        <h3>{{ $calculator->name }}</h3>
+                                        <p>{{ $calculator->description }}</p>
+                                        <ul class="landing-calculator-benefits">
+                                            <li><x-landing.icon name="check" />Estimación preliminar de impuestos</li>
+                                            <li><x-landing.icon name="check" />Desglose de resultados y tabla anual de ISR</li>
+                                            <li><x-landing.icon name="check" />Descarga del resultado en PDF</li>
+                                            <li><x-landing.icon name="check" />Validación profesional opcional incluida en el precio</li>
+                                        </ul>
+                                        <p class="landing-calculator-exclusion">No incluye la preparación ni presentación de la declaración anual ante el SAT.</p>
+                                    </div>
+                                    <div class="landing-calculator-aside">
+                                        <p class="landing-calculator-mode">Atención automatizada · Revisión profesional opcional</p>
+                                        <x-landing.catalog-price :service="$calculator" />
+                                        <x-landing.catalog-action :service="$calculator" />
+                                    </div>
+                                </article>
+                            </div>
+                        @endif
+                        @if ($individualServices->isNotEmpty())
+                            <div class="landing-catalog-group">
+                                <div class="landing-catalog-group-heading"><div><p class="landing-catalog-group-label">Atención especializada</p><h3>Servicios contables individuales</h3></div><p>La declaración anual es un servicio independiente de la calculadora fiscal.</p></div>
+                                <div class="landing-services-carousel" data-services-carousel aria-label="Servicios contables individuales">
+                                    <div class="landing-services-track" data-carousel-track tabindex="0" role="region" aria-roledescription="carrusel" aria-label="Desliza o usa las flechas para consultar los servicios">
+                                        @foreach ($individualServices as $service)
+                                            <x-landing.service-card :service="$service" />
+                                        @endforeach
+                                    </div>
+                                    <div class="landing-carousel-controls" data-carousel-controls>
+                                        <button class="landing-carousel-arrow" type="button" data-carousel-previous aria-label="Servicio anterior" disabled><span aria-hidden="true">←</span></button>
+                                        <span class="landing-carousel-position" data-carousel-position role="status" aria-live="polite"></span>
+                                        <button class="landing-carousel-arrow" type="button" data-carousel-next aria-label="Servicio siguiente"><span aria-hidden="true">→</span></button>
+                                    </div>
+                                    <div class="landing-carousel-dots" data-carousel-dots aria-label="Posiciones del carrusel"></div>
+                                </div>
+                            </div>
+                        @endif
+                        @if ($packages->isNotEmpty())
+                            <div class="landing-catalog-group">
+                                <div class="landing-catalog-group-heading"><div><p class="landing-catalog-group-label">Soluciones integradas</p><h3>Paquetes contables</h3></div></div>
+                                <div class="landing-packages-grid">
+                                    @foreach ($packages as $package)
+                                        <x-landing.package-card :service="$package" :whatsapp="$contact['whatsapp'] ?? null" />
+                                    @endforeach
+                                </div>
+                            </div>
+                        @endif
+                        @if ($individualServices->contains(fn ($service) => $service->attention_mode === 'professional') || $packages->isNotEmpty())
+                            <p class="landing-professional-note">Los servicios profesionales se atenderán directamente con el contador por WhatsApp después de confirmar el pago.</p>
+                        @endif
+                    @endif
+                    @if ($hasProvisionalPrices)
+                        <p class="landing-provisional-note">Los precios señalados como provisionales son importes de referencia y pueden cambiar antes de la contratación. Se confirmarán las condiciones aplicables antes de cualquier pago.</p>
                     @endif
                 </div>
             </section>
@@ -93,7 +144,7 @@
             <section class="landing-why" aria-labelledby="why-title">
                 <figure class="landing-why-image">
                     <img src="{{ asset('images/landing/arquitectura-480.webp') }}" srcset="{{ asset('images/landing/arquitectura-480.webp') }} 480w, {{ asset('images/landing/arquitectura-960.webp') }} 960w" sizes="(min-width: 1024px) 30vw, 100vw" alt="Composición arquitectónica ilustrativa de un edificio; no representa las oficinas del despacho" width="960" height="720" loading="lazy" decoding="async">
-                    <figcaption></figcaption>
+                    <figcaption>Imagen ilustrativa provisional</figcaption>
                 </figure>
                 <div class="landing-why-content">
                     <div class="landing-why-heading"><p class="landing-section-label">¿Por qué elegirnos? <span></span></p><h2 id="why-title">Comprometidos<br>con <em>tu tranquilidad</em></h2></div>

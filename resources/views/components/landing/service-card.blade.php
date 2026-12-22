@@ -1,15 +1,21 @@
 @props(['service'])
-
+@php
+    $icon = match ($service->code) {
+        'fiscal_advice' => 'people',
+        'periodic_taxes', 'basic_accounting', 'financial_analysis' => 'chart',
+        'sat_procedures' => 'folder',
+        'electronic_invoicing', 'annual_return' => 'document',
+        'basic_payroll' => 'calculator',
+        default => 'document',
+    };
+@endphp
 <article class="landing-service-card">
-    <div class="landing-service-icon"><x-landing.icon :name="$service['icon'] ?? 'document'" /></div>
+    <div class="landing-service-icon"><x-landing.icon :name="$icon" /></div>
     <div class="landing-service-body">
-        <h3>{{ $service['name'] }}</h3>
-        @if (! empty($service['description']))
-            <p>{{ $service['description'] }}</p>
-        @endif
-        @if (($service['price_confirmed'] ?? false) === true && isset($service['price']))
-            <p class="landing-service-price">{{ $service['price'] }} @if ($service['price_provisional'] ?? false)<span>Precio provisional</span>@endif</p>
-        @endif
-        <span class="landing-service-more" aria-disabled="true">Más información <x-landing.icon name="arrow" /></span>
+        <h4>{{ $service->name }}</h4>
+        <p class="landing-service-description">{{ $service->description }}</p>
+        <p class="landing-service-mode">{{ $service->attention_mode === 'automated' ? 'Atención automatizada' : 'Atención profesional por WhatsApp' }}</p>
+        <x-landing.catalog-price :service="$service" />
+        <x-landing.catalog-action :service="$service" />
     </div>
 </article>

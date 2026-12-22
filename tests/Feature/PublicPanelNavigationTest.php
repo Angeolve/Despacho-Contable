@@ -19,6 +19,7 @@ class PublicPanelNavigationTest extends TestCase
     {
         parent::setUp();
         $this->migrateIsolatedDatabase();
+        (require base_path('database/migrations/2026_12_21_000001_create_services_table.php'))->up();
         $this->seed(RoleSeeder::class);
         Notification::fake();
     }
@@ -136,7 +137,7 @@ class PublicPanelNavigationTest extends TestCase
         $this->assertPublicAccountLinks($response->getContent(), '/administrador', 'Mi panel');
         $response->assertDontSee('href="'.route('client.home').'"', false);
         $this->app['auth']->forgetGuards();
-        $this->get('/administrador')->assertOk()->assertSee('Espacio de administrador');
+        $this->get('/administrador')->assertOk()->assertSee('Panel administrativo');
         $this->get('/cliente')->assertForbidden();
         $this->assertAuthenticatedAs($user);
         $this->assertSame($sessionId, session()->getId());
