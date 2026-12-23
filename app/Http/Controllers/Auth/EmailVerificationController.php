@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Auth;
 use App\Http\Controllers\Controller;
 use App\Models\Role;
 use App\Support\AuthenticatedHome;
+use App\Support\ContractIntendedRedirect;
 use Illuminate\Foundation\Auth\EmailVerificationRequest;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -48,6 +49,12 @@ class EmailVerificationController extends Controller
 
     private function verifiedRedirect(Request $request): RedirectResponse
     {
+        $contractRedirect = ContractIntendedRedirect::pull($request, $request->user());
+
+        if ($contractRedirect) {
+            return redirect()->to($contractRedirect);
+        }
+
         return redirect()->route($request->user()->role?->name === Role::CLIENTE
             ? 'registration.complete'
             : AuthenticatedHome::routeName($request->user()));

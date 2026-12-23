@@ -69,4 +69,13 @@ class Service extends Model
 
         return $amount.$unit.' + IVA';
     }
+
+    public function priceUnitLabel(): string
+    {
+        return match ($this->price_unit) {
+            'cfdi' => 'Por factura (CFDI)',
+            'month' => 'Mensual',
+            default => 'Por servicio',
+        };
+    }
 }

@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Auth;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Auth\LoginRequest;
 use App\Support\AuthenticatedHome;
+use App\Support\ContractIntendedRedirect;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -18,9 +19,11 @@ class AuthenticatedSessionController extends Controller
         $request->session()->put('password_hash_'.Auth::getDefaultDriver(),
             Auth::guard()->hashPasswordForCookie($request->user()->getAuthPassword())
         );
-        $request->session()->forget('url.intended');
+        $contractRedirect = ContractIntendedRedirect::pull($request, $request->user());
 
-        return redirect()->route(AuthenticatedHome::routeName($request->user()));
+        return $contractRedirect
+            ? redirect()->to($contractRedirect)
+            : redirect()->route(AuthenticatedHome::routeName($request->user()));
     }
 
     public function destroy(Request $request): RedirectResponse

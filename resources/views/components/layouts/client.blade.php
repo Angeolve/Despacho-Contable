@@ -4,7 +4,7 @@
     $client = request()->user();
     $clientName = trim($client->name.' '.$client->last_name);
     $sectionIcon = match (request()->route()->getName()) {
-        'client.services' => 'services',
+        'client.services', 'client.contracts.summary', 'client.contracts.show', 'client.contracts.receipt' => 'services',
         'client.calculator', 'fiscal-captures.index', 'fiscal-captures.create', 'fiscal-captures.edit', 'fiscal-captures.simple.edit', 'fiscal-captures.simple.review' => 'calculator',
         'client.results', 'fiscal-estimates.show', 'fiscal-estimates.pdf' => 'results',
         'client.profile' => 'profile',

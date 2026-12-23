@@ -1,4 +1,5 @@
 <x-layouts.admin title="Inicio">
+    @php($contractsReady = \Illuminate\Support\Facades\Schema::hasTable('service_contracts'))
     <div class="client-page-heading">
         <div>
             <p class="client-eyebrow">Administración · W&A Balance</p>
@@ -32,7 +33,7 @@
             ] as $section)
                 <article class="admin-section-card">
                     <span class="client-card-icon"><x-client.icon :name="$section['icon']" /></span>
-                    <div><h3>{{ $section['title'] }}</h3><span class="client-status">Próximamente</span></div>
+                    <div><h3>{{ $section['title'] }}</h3><span class="client-status">{{ $section['route'] === 'admin.contracts' && $contractsReady || $section['route'] === 'admin.services' ? 'Disponible' : 'Próximamente' }}</span></div>
                     <a href="{{ route($section['route']) }}" class="client-text-link">Ver sección <x-client.icon name="arrow" /></a>
                 </article>
             @endforeach

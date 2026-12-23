@@ -7,7 +7,7 @@
     $items = [
         ['label' => 'Inicio', 'route' => 'client.home', 'icon' => 'home'],
         ['label' => 'Catálogo de servicios', 'url' => url('/').'#servicios', 'icon' => 'catalog'],
-        ['label' => 'Mis servicios', 'route' => 'client.services', 'icon' => 'services', 'upcoming' => true],
+        ['label' => 'Mis servicios', 'route' => 'client.services', 'icon' => 'services'],
         ['label' => 'Calculadora fiscal', 'route' => 'client.calculator', 'icon' => 'calculator', 'upcoming' => ! $hasDemoEstimates],
         ['label' => 'Mis resultados', 'route' => 'client.results', 'icon' => 'results', 'upcoming' => ! $hasDemoEstimates],
         ['label' => 'Mi perfil', 'route' => 'client.profile', 'icon' => 'profile'],
@@ -17,7 +17,7 @@
 <nav aria-label="{{ $label }}" class="client-nav">
     @foreach ($items as $item)
         <a href="{{ isset($item['route']) ? route($item['route']) : $item['url'] }}"
-            @if (isset($item['route']) && (request()->routeIs($item['route']) || ($item['route'] === 'client.calculator' && request()->routeIs('fiscal-captures.*')) || ($item['route'] === 'client.results' && request()->routeIs('fiscal-estimates.*')))) aria-current="page" @endif
+            @if (isset($item['route']) && (request()->routeIs($item['route']) || ($item['route'] === 'client.services' && request()->routeIs('client.contracts.*')) || ($item['route'] === 'client.calculator' && request()->routeIs('fiscal-captures.*')) || ($item['route'] === 'client.results' && request()->routeIs('fiscal-estimates.*')))) aria-current="page" @endif
         >
             <x-client.icon :name="$item['icon']" />
             <span>{{ $item['label'] }}</span>

@@ -1,0 +1,15 @@
+<x-layouts.admin title="Pagos" icon="payments">
+    @vite('resources/css/contracts.css')
+    <div class="client-page-heading contract-heading"><div><p class="client-eyebrow">Revisión manual</p><h1>Pagos</h1><p>Revisa los comprobantes y confirma el pago únicamente después de verificar el abono bancario.</p></div><a class="client-button contract-button-outline" href="{{ route('admin.contracts') }}">← Ver contrataciones</a></div>
+    <div class="payment-indicators" aria-label="Estado de pagos">
+        <div class="payment-indicator"><span>Por revisar</span><strong>{{ $counts[\App\Models\ServiceContract::PENDING_REVIEW] ?? 0 }}</strong></div>
+        <div class="payment-indicator"><span>Confirmados</span><strong>{{ $counts[\App\Models\ServiceContract::PAYMENT_CONFIRMED] ?? 0 }}</strong></div>
+        <div class="payment-indicator"><span>Rechazados</span><strong>{{ $counts[\App\Models\ServiceContract::PAYMENT_REJECTED] ?? 0 }}</strong></div>
+    </div>
+    @if($errors->any())<div class="contract-alert contract-alert-error" role="alert">Revisa los filtros de búsqueda.</div>@endif
+    <form class="contract-filters" action="{{ route('admin.payments') }}" method="get" role="search"><label>Buscar por cliente, servicio, concepto, folio o referencia<input type="search" name="q" value="{{ $term }}" maxlength="150"></label><label>Estado<select name="status"><option value="">Todos</option><option value="pending_review" @selected(($filters['status'] ?? '') === 'pending_review')>Por revisar</option><option value="payment_confirmed" @selected(($filters['status'] ?? '') === 'payment_confirmed')>Confirmado</option><option value="payment_rejected" @selected(($filters['status'] ?? '') === 'payment_rejected')>Rechazado</option></select></label><button class="client-button client-button-primary" type="submit">Filtrar</button><a class="client-button contract-button-outline" href="{{ route('admin.payments') }}">Limpiar</a></form>
+    @forelse($payments as $contract)
+        <article class="contract-list-item payment-list-item"><div><span class="contract-status contract-status-{{ $contract->status }}">{{ $contract->statusLabel() }}</span><h2><a href="{{ route('admin.payments.show', $contract) }}">{{ $contract->service_snapshot['name'] ?? 'Servicio' }}</a></h2><p>{{ trim($contract->user->name.' '.$contract->user->last_name) }} · {{ $contract->internal_reference }}</p><p>Comprobante: {{ $contract->receipt_uploaded_at?->format('d/m/Y H:i') ?? 'Sin fecha' }}</p><p>Base ${{ number_format((float) $contract->base_price, 2) }} · IVA ${{ number_format((float) $contract->vat_amount, 2) }}</p></div><div class="contract-list-actions"><strong>${{ number_format((float) $contract->total_amount, 2) }} MXN</strong><a class="client-button client-button-primary" href="{{ route('admin.payments.show', $contract) }}">Revisar detalle</a></div></article>
+    @empty <section class="client-empty-state"><h2>Sin pagos para estos filtros</h2><p>Los comprobantes recibidos aparecerán aquí.</p></section>@endforelse
+    {{ $payments->links() }}
+</x-layouts.admin>

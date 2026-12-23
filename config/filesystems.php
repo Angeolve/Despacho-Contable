@@ -30,6 +30,13 @@ return [
 
     'disks' => [
 
+        'payment_receipts' => [
+            'driver' => 'local',
+            'root' => storage_path('app/private/payment-receipts'),
+            'serve' => false,
+            'throw' => true,
+        ],
+
         'local' => [
             'driver' => 'local',
             'root' => storage_path('app/private'),

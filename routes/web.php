@@ -1,11 +1,14 @@
 <?php
 
 use App\Http\Controllers\Admin\ServiceCatalogController;
+use App\Http\Controllers\Admin\ServiceContractController as AdminServiceContractController;
+use App\Http\Controllers\Admin\PaymentController;
 use App\Http\Controllers\Auth\AuthenticatedSessionController;
 use App\Http\Controllers\Auth\EmailVerificationController;
 use App\Http\Controllers\Auth\NewPasswordController;
 use App\Http\Controllers\Auth\PasswordResetLinkController;
 use App\Http\Controllers\Auth\RegisteredClientController;
+use App\Http\Controllers\Client\ServiceContractController as ClientServiceContractController;
 use App\Http\Controllers\LandingController;
 use App\Models\Role;
 use Illuminate\Support\Facades\Route;
@@ -49,11 +52,14 @@ Route::middleware(['auth', 'auth.session', 'cache.headers:no_store;private'])->g
     Route::middleware(['verified', 'role:'.Role::CLIENTE])->group(function () {
         Route::view('/cliente', 'client.home')->name('client.home');
         Route::view('/cliente/perfil', 'client.profile')->name('client.profile');
-        Route::view('/cliente/mis-servicios', 'client.coming-soon', [
-            'title' => 'Mis servicios', 'icon' => 'services',
-            'heading' => 'Tus servicios, en un mismo lugar',
-            'description' => 'Aquí podrás consultar tus servicios y dar seguimiento a su estado cuando se habilite la contratación en la plataforma.',
-        ])->name('client.services');
+        Route::get('/cliente/mis-servicios', [ClientServiceContractController::class, 'index'])->name('client.services');
+        Route::get('/contratar/{service:code}', [ClientServiceContractController::class, 'summary'])->name('client.contracts.summary');
+        Route::post('/contratar/{service:code}', [ClientServiceContractController::class, 'store'])->middleware('throttle:10,1')->name('client.contracts.store');
+        Route::get('/cliente/contrataciones/{contract}', [ClientServiceContractController::class, 'show'])->whereNumber('contract')->name('client.contracts.show');
+        Route::post('/cliente/contrataciones/{contract}/comprobante', [ClientServiceContractController::class, 'upload'])->middleware('throttle:10,1')->whereNumber('contract')->name('client.contracts.receipt.store');
+        Route::get('/cliente/contrataciones/{contract}/comprobante', [ClientServiceContractController::class, 'receipt'])->whereNumber('contract')->name('client.contracts.receipt');
+        Route::get('/cliente/contrataciones/{contract}/comprobantes/{receipt}', [ClientServiceContractController::class, 'receiptHistory'])->whereNumber('contract')->whereNumber('receipt')->name('client.contracts.receipts.history');
+        Route::patch('/cliente/contrataciones/{contract}/cancelar', [ClientServiceContractController::class, 'cancel'])->whereNumber('contract')->name('client.contracts.cancel');
         if (app()->environment('local') && config('fiscal.local_test_enabled') === true
             && filter_var(config('fiscal.local_test_client_id'), FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]) !== false) {
             require __DIR__.'/fiscal-client.php';
@@ -79,14 +85,14 @@ Route::middleware(['auth', 'auth.session', 'cache.headers:no_store;private'])->g
         Route::get('/servicios/{service}/editar', [ServiceCatalogController::class, 'edit'])->whereNumber('service')->name('services.edit');
         Route::put('/servicios/{service}', [ServiceCatalogController::class, 'update'])->whereNumber('service')->name('services.update');
         Route::patch('/servicios/{service}/estado', [ServiceCatalogController::class, 'state'])->whereNumber('service')->name('services.state');
-        Route::view('/contrataciones', 'admin.coming-soon', [
-            'title' => 'Contrataciones', 'icon' => 'contracts',
-            'description' => 'Aquí podrás consultar y gestionar contrataciones cuando se implemente ese proceso.',
-        ])->name('contracts');
-        Route::view('/pagos', 'admin.coming-soon', [
-            'title' => 'Pagos', 'icon' => 'payments',
-            'description' => 'La consulta y confirmación de pagos estarán disponibles en una etapa posterior.',
-        ])->name('payments');
+        Route::get('/contrataciones', [AdminServiceContractController::class, 'index'])->name('contracts');
+        Route::get('/contrataciones/{contract}', [AdminServiceContractController::class, 'show'])->whereNumber('contract')->name('contracts.show');
+        Route::get('/contrataciones/{contract}/comprobante', [AdminServiceContractController::class, 'receipt'])->whereNumber('contract')->name('contracts.receipt');
+        Route::get('/pagos', [PaymentController::class, 'index'])->name('payments');
+        Route::get('/pagos/{contract}', [PaymentController::class, 'show'])->whereNumber('contract')->name('payments.show');
+        Route::patch('/pagos/{contract}/confirmar', [PaymentController::class, 'confirm'])->middleware('throttle:10,1')->whereNumber('contract')->name('payments.confirm');
+        Route::patch('/pagos/{contract}/rechazar', [PaymentController::class, 'reject'])->middleware('throttle:10,1')->whereNumber('contract')->name('payments.reject');
+        Route::get('/pagos/{contract}/comprobantes/{receipt}', [PaymentController::class, 'receipt'])->whereNumber('contract')->whereNumber('receipt')->name('payments.receipt');
         Route::view('/clientes', 'admin.coming-soon', [
             'title' => 'Clientes', 'icon' => 'customers',
             'description' => 'El listado y la atención de clientes se incorporarán más adelante.',

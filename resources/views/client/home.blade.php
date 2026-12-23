@@ -1,4 +1,6 @@
 <x-layouts.client title="Inicio">
+    @php($historyAvailable = \Illuminate\Support\Facades\Schema::hasTable('service_contracts'))
+    @php($contractingAvailable = $historyAvailable && app(\App\Services\CommerceGate::class)->allows(request()->user()))
     <div class="client-page-heading">
         <div>
             <p class="client-eyebrow">Tu espacio, tu tranquilidad</p>
@@ -15,7 +17,7 @@
                 <h2 id="client-catalog-title">El acompañamiento<br>que necesitas.</h2>
                 <p>Explora los servicios contables, fiscales y jurídicos del despacho en nuestro catálogo público.</p>
                 <a href="{{ url('/') }}#servicios" class="client-button client-button-gold">Explorar catálogo <x-client.icon name="arrow" /></a>
-                <span class="client-catalog-caption">Consulta informativa · Sin contratación en línea</span>
+                <span class="client-catalog-caption">{{ $contractingAvailable ? 'Contratación de demostración con datos ficticios' : 'Consulta informativa · Sin contratación en línea' }}</span>
             </div>
             <div class="client-catalog-art" aria-hidden="true">
                 <span class="client-art-orbit"></span>
@@ -36,8 +38,8 @@
 
     <section class="client-future-section" aria-labelledby="client-options-title">
         <div class="client-section-heading">
-            <div><p class="client-eyebrow">Lo que viene para ti</p><h2 id="client-options-title">Más opciones en tu espacio</h2></div>
-            <p>Estas secciones estarán disponibles próximamente.</p>
+            <div><p class="client-eyebrow">Tu espacio</p><h2 id="client-options-title">Más opciones en tu espacio</h2></div>
+            <p>Consulta tus servicios y descubre las opciones que estarán disponibles próximamente.</p>
         </div>
         <div class="client-feature-grid">
             @foreach ([
@@ -46,7 +48,7 @@
                 ['route' => 'client.results', 'icon' => 'results', 'title' => 'Mis resultados', 'description' => 'Consulta de resultados y documentos cuando estén disponibles.'],
             ] as $feature)
                 <article class="client-feature-card">
-                    <div class="client-feature-top"><span class="client-card-icon"><x-client.icon :name="$feature['icon']" /></span><span class="client-status">Próximamente</span></div>
+                    <div class="client-feature-top"><span class="client-card-icon"><x-client.icon :name="$feature['icon']" /></span><span class="client-status">{{ $feature['route'] === 'client.services' && $historyAvailable ? 'Disponible' : 'Próximamente' }}</span></div>
                     <h3>{{ $feature['title'] }}</h3>
                     <p>{{ $feature['description'] }}</p>
                     <a href="{{ route($feature['route']) }}" class="client-text-link">Conocer esta sección <span class="sr-only">: {{ $feature['title'] }}</span><x-client.icon name="arrow" /></a>
@@ -55,5 +57,5 @@
         </div>
     </section>
 
-    <div class="client-help-note"><x-client.icon name="shield" /><p>Un espacio personal para acompañarte.<span>Por ahora puedes consultar tu perfil y conocer los servicios del despacho.</span></p></div>
+    <div class="client-help-note"><x-client.icon name="shield" /><p>Un espacio personal para acompañarte.<span>{{ $contractingAvailable ? 'La contratación de demostración utiliza datos ficticios y no representa un pago real.' : 'Por ahora puedes consultar tu perfil y conocer los servicios del despacho.' }}</span></p></div>
 </x-layouts.client>
